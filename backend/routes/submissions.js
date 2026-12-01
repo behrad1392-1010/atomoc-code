@@ -76,7 +76,7 @@ router.post("/", submitLimiter, uploadSubmission, async (req, res) => {
     return res.status(400).json({ error: "توضیح خیلی کوتاه یا تکراری است؛ حداقل ۱۰ کاراکتر معتبر بنویسید" });
   }
 
-  const contest = await db.get("SELECT id FROM contests WHERE id = ? AND active = 1", [contestId]);
+  const contest = await db.get("SELECT id FROM contests WHERE id = ? AND active", [contestId]);
   if (!contest) {
     await cleanupFile();
     return res.status(404).json({ error: "این مسابقه فعال نیست یا پیدا نشد" });
