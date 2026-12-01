@@ -1,0 +1,728 @@
+// app.js — نمای عمومی مسابقات + پنل مدیریت (همه در همین index.html)
+const state = {
+  token: localStorage.getItem("atomic_admin_token") || "",
+  contests: [],
+  adminContests: [],
+  submissions: [],
+  toastTimer: null,
+};
+
+const $ = (selector, root = document) => root.querySelector(selector);
+const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
+const VIEWER_KEY = "atomic_viewer_token";
+
+/** شناسه خصوصی این مرورگر برای اینکه شرکتکننده پاسخهای خودش را ببیند */
+function getViewerToken() {
+  let token = localStorage.getItem(VIEWER_KEY) || "";
+  if (!/^[a-f0-9]{32}$/i.test(token)) {
+    if (window.crypto && window.crypto.getRandomValues) {
+      token = Array.from(window.crypto.getRandomValues(new Uint8Array(16)))
+        .map((byte) => byte.toString(16).padStart(2, "0"))
+        .join("");
+    } else {
+      token = Array.from({ length: 32 }, () => Math.floor(Math.random() * 16).toString(16)).join("");
+    }
+    localStorage.setItem(VIEWER_KEY, token);
+  }
+  return token;
+}
+
+function escapeHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, (char) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  })[char]);
+}
+
+function formatSize(bytes) {
+  if (!bytes && bytes !== 0) return "";
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+}
+
+function formatDate(value) {
+  if (!value) return "—."
+  const date = new Date(value);
+  return isNaN(date) ? "—." : date.toLocaleDateString("fa-IR", { year: "numeric", month: "short", day: "numeric" });
+}
+
+function deadlineLabel(value) {
+  if (!value) return { text: "بدون مهلت مشخص", expired: false };
+  const end = new Date(`${value}T23:59:59`);
+  const days = Math.ceil((end - new Date()) / 86400000);
+  if (days < 0) return { text: "مهلت ارسال تمام شد", expired: true };
+  if (days === 0) return { text: "امروز آخرین مهلت است", expired: false };
+  return { text: `${days} روز تا پایان مهلت`, expired: false };
+}
+
+function difficultyClass(value) {
+  if (value === "آسان") return "easy";
+  if (value === "سخت") return "hard";
+  return "medium";
+}
+
+function fileHref(file) {
+  const name = file.url?.split("/").pop() || "";
+  return `${FILES_BASE}/${name}`;
+}
+
+function showToast(message, type = "success") {
+  const toast = $("#toast");
+  toast.textContent = message;
+  toast.className = `toast ${type}`;
+  toast.hidden = false;
+  clearTimeout(state.toastTimer);
+  state.toastTimer = setTimeout(() => { toast.hidden = true; }, 3500);
+}
+
+async function api(path, { method = "GET", body, auth = false } = {}) {
+  const headers = {};
+  if (auth && state.token) headers.Authorization = `Bearer ${state.token}`;
+  let payload = body;
+  if (body && !(body instanceof FormData)) {
+    headers["Content-Type"] = "application/json";
+    payload = JSON.stringify(body);
+  }
+  const response = await fetch(`${API_BASE}${path}`, { method, headers, body: payload });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const error = new Error(data.error || "خطا در ارتباط با سرور");
+    error.status = response.status;
+    throw error;
+  }
+  return data;
+}
+
+/* ------------------------- نمای عمومی ------------------------- */
+
+function renderSkeletons() {
+  $("#contestsGrid").innerHTML = '<div class="skeleton"></div><div class="skeleton"></div>';
+  $("#contestCount").textContent = "در حال بارگذاری...";
+}
+
+function renderEmpty(title, text) {
+  $("#contestsGrid").innerHTML = `
+    <div class="empty-state">
+      <h3>${escapeHtml(title)}</h3>
+      <p>${escapeHtml(text)}</p>
+    </div>`;
+}
+
+function fileListHtml(files, label = "فایلهای مسابقه") {
+  if (!files || !files.length) return "";
+  return `
+    <div class="file-list">
+      <p class="file-list-label">📎 ${escapeHtml(label)}</p>
+      ${files.map((file) => `
+        <a class="file-link" href="${escapeHtml(fileHref(file))}" download>
+          <span dir="auto">📄 ${escapeHtml(file.original_name)}</span>
+          <span dir="ltr">${escapeHtml(formatSize(file.size))}</span>
+        </a>`).join("")}
+    </div>`;
+}
+
+function renderPublicContests() {
+  const grid = $("#contestsGrid");
+  const contests = state.contests;
+
+  $("#contestCount").textContent = `${contests.length} مسابقه فعال`;
+
+  if (!contests.length) {
+    renderEmpty("هنوز مسابقه فعالی وجود ندارد", "به محض انتشار اولین مسابقه در پنل مدیریت، اینجا نمایش داده میشود.");
+    return;
+  }
+
+  grid.innerHTML = contests.map((contest) => {
+    const deadline = deadlineLabel(contest.deadline);
+    const tags = String(contest.tags || "").split(",").map((tag) => tag.trim()).filter(Boolean);
+    return `
+      <article class="contest-card" data-id="${contest.id}">
+        <div class="card-top">
+          <span class="badge ${difficultyClass(contest.difficulty)}">${escapeHtml(contest.difficulty)}</span>
+          <span class="card-deadline ${deadline.expired ? "expired" : ""}">⏳ ${escapeHtml(deadline.text)}</span>
+        </div>
+        <h3>${escapeHtml(contest.title)}</h3>
+        <p class="contest-description">${escapeHtml(contest.description || "برای این مسابقه توضیحات متنی ثبت نشده است، فایلهای ضمیمه را بررسی کنید.")}</p>
+        ${tags.length ? `<div class="tag-row">${tags.map((tag) => `<span class="tag">${escapeHtml(tag)}</span>`).join("")}</div>` : ""}
+        ${fileListHtml(contest.files)}
+        <div class="card-footer">
+          <button type="button" class="btn btn-primary btn-block" data-action="toggle-answer">ارسال پاسخ</button>
+          <form class="answer-form" hidden>
+            <div class="form-grid">
+              <div class="field full">
+                <label for="answer-name-${contest.id}">نام و نام خانوادگی *</label>
+                <input id="answer-name-${contest.id}" type="text" class="answer-name" maxlength="60" minlength="2" placeholder="مثال: علی محمدی" required />
+                <small>فقط حروف، فاصله و خط تیره مجاز است.</small>
+              </div>
+              <div class="field full">
+                <label for="answer-text-${contest.id}">توضیح پاسخ</label>
+                <textarea id="answer-text-${contest.id}" class="answer-text" minlength="10" maxlength="10000" placeholder="رویکرد خودتان را توضیح دهید..."></textarea>
+                <small>حداقل ۱۰ کاراکتر؛ یا به جای آن فایل پاسخ ارسال کنید.</small>
+              </div>
+              <div class="field full">
+                <label for="answer-file-${contest.id}">فایل پاسخ (اختیاری)</label>
+                <input id="answer-file-${contest.id}" type="file" class="answer-file" />
+                <small>تا ۱۰ مگابایت — فقط فایلهای مجاز (کد، عکس، pdf، zip و ...).</small>
+              </div>
+            </div>
+            <p class="form-message"></p>
+            <div class="form-actions answer-actions">
+              <button type="submit" class="btn btn-primary">ارسال نهایی</button>
+              <button type="button" class="btn btn-ghost" data-action="close-answer">بستن فرم</button>
+            </div>
+          </form>
+        </div>
+      </article>`;
+  }).join("");
+}
+
+async function loadContests(showLoading = false) {
+  if (showLoading) renderSkeletons();
+  try {
+    const data = await api("/contests");
+    state.contests = data.contests || [];
+    renderPublicContests();
+  } catch (err) {
+    renderEmpty("ارتباط با سرور برقرار نشد", `${err.message}. مطمئن شوید سرور بکاند روشن است، سپس دوباره تلاش کنید.`);
+    showToast(err.message, "error");
+  }
+}
+
+async function submitAnswer(form) {
+  const card = form.closest(".contest-card");
+  const contestId = Number(card.dataset.id);
+  const name = $(".answer-name", form).value.trim();
+  const explanation = $(".answer-text", form).value.trim();
+  const file = $(".answer-file", form).files[0];
+  const message = $(".form-message", form);
+  const button = $('button[type="submit"]', form);
+
+  message.className = "form-message";
+  message.textContent = "";
+
+  if (!/^[\p{L}\s\-'.]{2,60}$/u.test(name)) {
+    message.className = "form-message error";
+    message.textContent = "نام باید فقط شامل حروف باشد و حداقل ۲ کاراکتر داشته باشد.";
+    return;
+  }
+  if (!explanation && !file) {
+    message.className = "form-message error";
+    message.textContent = "توضیح متنی یا فایل پاسخ الزامی است.";
+    return;
+  }
+  if (explanation && explanation.replace(/\s+/g, "").length < 10) {
+    message.className = "form-message error";
+    message.textContent = "توضیح پاسخ خیلی کوتاه است؛ حداقل ۱۰ کاراکتر بنویسید.";
+    return;
+  }
+
+  const formData = new FormData();
+  formData.append("contest_id", String(contestId));
+  formData.append("participant_name", name);
+  formData.append("explanation", explanation);
+  formData.append("viewer_token", getViewerToken());
+  if (file) formData.append("attachment", file);
+
+  button.disabled = true;
+  button.textContent = "در حال ارسال...";
+  try {
+    const result = await api("/submissions", { method: "POST", body: formData });
+    if (result.viewer_token) localStorage.setItem(VIEWER_KEY, result.viewer_token);
+    form.reset();
+    message.className = "form-message success";
+    message.textContent = "✅ پاسخ شما با موفقیت ذخیره شد.";
+    showToast("پاسخ شما ثبت شد. از دکمه «پاسخهای من» میتوانید وضعیت آن را ببینید.");
+  } catch (err) {
+    message.className = "form-message error";
+    message.textContent = err.message;
+  } finally {
+    button.disabled = false;
+    button.textContent = "ارسال نهایی";
+  }
+}
+
+/* ------------------------- پنل مدیریت ------------------------- */
+
+function showTab(tab) {
+  $$(".admin-tabs button").forEach((button) => {
+    button.classList.toggle("active", button.dataset.tab === tab);
+  });
+  $$(".tab-panel").forEach((panel) => { panel.hidden = panel.id !== `tab-${tab}`; });
+
+  if (tab === "list") loadAdminContests();
+  if (tab === "submissions") loadSubmissions();
+}
+
+function enterAdmin() {
+  $("#adminSection").hidden = false;
+  $("#adminLoginBtn").hidden = true;
+  showTab("create");
+  loadAdminContests();
+  loadSubmissions();
+}
+
+function exitAdmin() {
+  state.token = "";
+  localStorage.removeItem("atomic_admin_token");
+  $("#adminSection").hidden = true;
+  $("#adminLoginBtn").hidden = false;
+  showToast("از پنل مدیریت خارج شدید.");
+}
+
+async function loadAdminContests() {
+  const container = $("#adminContestsList");
+  container.innerHTML = '<p style="color:var(--dim);font-size:.85rem">در حال بارگذاری...</p>';
+  try {
+    const data = await api("/contests", { auth: true });
+    state.adminContests = data.contests || [];
+    renderAdminContests();
+  } catch (err) {
+    container.innerHTML = `<p style="color:#ff8f80;font-size:.85rem">${escapeHtml(err.message)}</p>`;
+  }
+}
+
+function renderAdminContests() {
+  const container = $("#adminContestsList");
+  if (!state.adminContests.length) {
+    container.innerHTML = '<div class="empty-state"><h3>مسابقهای ثبت نشده است</h3><p>از تب «مسابقه جدید» اولین مسابقه را منتشر کنید.</p></div>';
+    return;
+  }
+
+  container.innerHTML = state.adminContests.map((contest) => {
+    const deadline = deadlineLabel(contest.deadline);
+    const tags = String(contest.tags || "").split(",").map((tag) => tag.trim()).filter(Boolean);
+    return `
+      <div class="admin-item">
+        <div class="admin-item-head">
+          <h4>${escapeHtml(contest.title)}</h4>
+          <div class="badge ${contest.active ? difficultyClass(contest.difficulty) : "inactive"}">
+            ${contest.active ? escapeHtml(contest.difficulty) : "غیرفعال"}
+          </div>
+        </div>
+        <p>${escapeHtml(contest.description || "(بدون توضیحات متنی)")}</p>
+        <div class="admin-item-meta">
+          <span>📅 ${escapeHtml(deadline.text)}</span>
+          <span>👥 ${contest.submission_count ?? 0} پاسخ</span>
+          ${tags.length ? `<span>🏷️ ${escapeHtml(tags.join(" · "))}</span>` : ""}
+        </div>
+        ${fileListHtml(contest.files)}
+        <div class="item-actions">
+          <button type="button" class="btn btn-ghost btn-small" data-action="edit-contest" data-id="${contest.id}">ویرایش</button>
+          <button type="button" class="btn btn-ghost btn-small" data-action="toggle-active" data-id="${contest.id}" data-active="${contest.active ? "1" : "0"}">
+            ${contest.active ? "غیرفعال کردن" : "فعال کردن"}
+          </button>
+          <button type="button" class="btn btn-danger-ghost btn-small" data-action="delete-contest" data-id="${contest.id}">حذف مسابقه</button>
+        </div>
+
+        <form class="edit-contest-form" data-id="${contest.id}" hidden style="margin-top:16px;border-top:1px solid var(--border-soft);padding-top:16px">
+          <div class="form-grid">
+            <div class="field"><label>عنوان</label><input name="title" maxlength="120" value="${escapeHtml(contest.title)}" required /></div>
+            <div class="field"><label>سطح</label>
+              <select name="difficulty">
+                ${["آسان", "متوسط", "سخت"].map((level) => `<option value="${level}" ${contest.difficulty === level ? "selected" : ""}>${level}</option>`).join("")}
+              </select>
+            </div>
+            <div class="field"><label>برچسبها</label><input name="tags" value="${escapeHtml(contest.tags || "")}" /></div>
+            <div class="field"><label>مهلت</label><input type="date" name="deadline" value="${escapeHtml(contest.deadline || "")}" /></div>
+            <div class="field full"><label>توضیحات</label><textarea name="description">${escapeHtml(contest.description || "")}</textarea></div>
+            ${contest.files.length ? `
+              <div class="field full">
+                <label>حذف فایلهای فعلی (علامت بزنید):</label>
+                ${contest.files.map((file) => `
+                  <label class="remove-file-row">
+                    <input type="checkbox" name="remove_files" value="${file.id}" />
+                    ${escapeHtml(file.original_name)}
+                  </label>`).join("")}
+              </div>` : ""}
+            <div class="field full"><label>افزودن فایل جدید</label><input type="file" name="files" multiple /></div>
+            <div class="field full checkbox-field">
+              <input type="checkbox" name="active" id="edit-active-${contest.id}" ${contest.active ? "checked" : ""} />
+              <label for="edit-active-${contest.id}">فعال باشد</label>
+            </div>
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary btn-small">ذخیره تغییرات</button>
+            <button type="button" class="btn btn-ghost btn-small" data-action="cancel-edit">انصراف</button>
+          </div>
+        </form>
+      </div>`;
+  }).join("");
+}
+
+async function loadSubmissions() {
+  const container = $("#adminSubmissionsList");
+  container.innerHTML = '<p style="color:var(--dim);font-size:.85rem">در حال بارگذاری...</p>';
+  try {
+    const data = await api("/submissions", { auth: true });
+    state.submissions = data.submissions || [];
+    $("#submissionBadge").textContent = String(state.submissions.length);
+    renderSubmissions();
+  } catch (err) {
+    container.innerHTML = `<p style="color:#ff8f80;font-size:.85rem">${escapeHtml(err.message)}</p>`;
+  }
+}
+
+function renderSubmissions() {
+  const container = $("#adminSubmissionsList");
+  if (!state.submissions.length) {
+    container.innerHTML = '<div class="empty-state"><h3>هنوز پاسخی ارسال نشده است</h3><p>پاسخهای شرکتکنندگان بلافاصله بعد از ارسال در اینجا ظاهر میشوند.</p></div>';
+    return;
+  }
+
+  container.innerHTML = state.submissions.map((submission) => `
+    <div class="submission-item">
+      <div class="submission-head">
+        <strong>👤 ${escapeHtml(submission.participant_name)}</strong>
+        <span class="badge ${submission.reviewed ? "easy" : "medium"}">${submission.reviewed ? "بررسی شد" : "جدید"}</span>
+      </div>
+      <p class="submission-ref">مسابقه: ${escapeHtml(submission.contest_title || "—")} — ${escapeHtml(formatDate(submission.created_at))}</p>
+      <div class="explanation-box">
+        <span>توضیح شرکتکننده</span>
+        <p>${escapeHtml(submission.explanation || "(توضیح متنی ثبت نشده است)")}</p>
+      </div>
+      <div class="item-actions">
+        ${submission.has_file ? `
+          <button type="button" class="btn btn-ghost btn-small" data-action="download-submission" data-id="${submission.id}">
+            📥 دانلود فایل: ${escapeHtml(submission.original_name || "پاسخ")}
+          </button>` : ""}
+        <button type="button" class="btn btn-ghost btn-small" data-action="review-submission" data-id="${submission.id}" data-reviewed="${submission.reviewed ? "1" : "0"}">
+          ${submission.reviewed ? "لغو علامت بررسی" : "علامت بررسی شد"}
+        </button>
+        <button type="button" class="btn btn-danger-ghost btn-small" data-action="delete-submission" data-id="${submission.id}">حذف پاسخ</button>
+      </div>
+    </div>`).join("");
+}
+
+async function downloadSubmission(id) {
+  const submission = state.submissions.find((item) => item.id === id);
+  try {
+    const response = await fetch(`${API_BASE}/submissions/${id}/file`, {
+      headers: { Authorization: `Bearer ${state.token}` },
+    });
+    if (!response.ok) throw new Error("دانلود فایل ممکن نشد");
+    const blob = await response.blob();
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = submission?.original_name || "پاسخ";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  } catch (err) {
+    showToast(err.message, "error");
+  }
+}
+
+/* ------------------------- پاسخهای خودم ------------------------- */
+
+async function openMyAnswers() {
+  const modal = $("#myAnswersModal");
+  const container = $("#myAnswersList");
+  modal.hidden = false;
+  container.innerHTML = '<p style="color:var(--dim);font-size:.85rem">در حال بارگذاری...</p>';
+
+  try {
+    const data = await api("/submissions/mine", {
+      method: "POST",
+      body: { viewer_token: getViewerToken() },
+    });
+    const answers = data.submissions || [];
+    if (!answers.length) {
+      container.innerHTML = `
+        <div class="empty-state">
+          <h3>هنوز پاسخی از این مرورگر ارسال نشده است</h3>
+          <p>بعد از ارسال پاسخ، وضعیت بررسی آن در همینجا نمایش داده میشود.</p>
+        </div>`;
+      return;
+    }
+    container.innerHTML = answers.map((answer) => `
+      <div class="my-answer-item">
+        <div class="submission-head">
+          <strong>${escapeHtml(answer.contest_title || "مسابقه")}</strong>
+          <span class="badge ${answer.reviewed ? "easy" : "medium"}">
+            ${answer.reviewed ? "✓ بررسی شد" : "⏳ در انتظار بررسی"}
+          </span>
+        </div>
+        <p class="my-answer-meta">${escapeHtml(formatDate(answer.created_at))} — ${escapeHtml(answer.participant_name)}</p>
+        ${answer.explanation ? `<div class="explanation-box"><span>توضیح ارسالی شما</span><p>${escapeHtml(answer.explanation)}</p></div>` : ""}
+        ${answer.has_file ? `
+          <button type="button" class="btn btn-ghost btn-small my-answer-file" data-action="download-my-answer" data-id="${answer.id}">
+            📎 دانلود فایل من: ${escapeHtml(answer.file_name || "پاسخ")}
+          </button>` : ""}
+      </div>`).join("");
+  } catch (err) {
+    container.innerHTML = `<p style="color:#ff8f80;font-size:.85rem">${escapeHtml(err.message)}</p>`;
+  }
+}
+
+async function downloadMyAnswer(id, button) {
+  const originalButtonText = button.textContent;
+  button.disabled = true;
+  button.textContent = "در حال دانلود...";
+  try {
+    const response = await fetch(`${API_BASE}/submissions/${id}/my-file`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ viewer_token: getViewerToken() }),
+    });
+    if (!response.ok) {
+      const data = await response.json().catch(() => ({}));
+      throw new Error(data.error || "دانلود فایل ممکن نشد");
+    }
+    const blob = await response.blob();
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    const match = originalButtonText.match(/دانلود فایل من:\s*(.+)$/);
+    link.href = url;
+    link.download = match ? match[1].trim() : "پاسخ";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  } catch (err) {
+    showToast(err.message, "error");
+  } finally {
+    button.disabled = false;
+    button.textContent = originalButtonText;
+  }
+}
+
+/* ------------------------- رویدادها ------------------------- */
+
+document.addEventListener("click", async (event) => {
+  const button = event.target.closest("[data-action]");
+  if (!button) return;
+  const action = button.dataset.action;
+  const id = Number(button.dataset.id);
+
+  if (action === "toggle-answer") {
+    const form = $(".answer-form", button.closest(".contest-card"));
+    form.hidden = !form.hidden;
+    button.textContent = form.hidden ? "ارسال پاسخ" : "بستن فرم پاسخ";
+    if (!form.hidden) $(".answer-name", form).focus();
+    return;
+  }
+
+  if (action === "close-answer") {
+    const card = button.closest(".contest-card");
+    $(".answer-form", card).hidden = true;
+    const toggle = $('[data-action="toggle-answer"]', card);
+    if (toggle) toggle.textContent = "ارسال پاسخ";
+    return;
+  }
+
+  if (action === "close-my-answers") {
+    $("#myAnswersModal").hidden = true;
+    return;
+  }
+
+  if (action === "admin-login") {
+    $("#loginModal").hidden = false;
+    $("#loginPin").value = "";
+    $("#loginError").textContent = "";
+    $("#loginPin").focus();
+    return;
+  }
+
+  if (action === "login-cancel") {
+    $("#loginModal").hidden = true;
+    return;
+  }
+
+  if (action === "admin-logout") {
+    exitAdmin();
+    return;
+  }
+
+  if (action === "edit-contest") {
+    const form = $(`.edit-contest-form[data-id="${id}"]`);
+    form.hidden = !form.hidden;
+    return;
+  }
+
+  if (action === "cancel-edit") {
+    button.closest(".edit-contest-form").hidden = true;
+    return;
+  }
+
+  if (action === "toggle-active") {
+    try {
+      await api(`/contests/${id}`, {
+        method: "PATCH",
+        auth: true,
+        body: { active: button.dataset.active === "1" ? "false" : "true" },
+      });
+      showToast("وضعیت مسابقه تغییر یافت.");
+      await loadAdminContests();
+      await loadContests();
+    } catch (err) {
+      showToast(err.message, "error");
+    }
+    return;
+  }
+
+  if (action === "delete-contest") {
+    if (!confirm("این مسابقه و تمام پاسخهای آن حذف میشود. ادامه میدهید؟")) return;
+    try {
+      await api(`/contests/${id}`, { method: "DELETE", auth: true });
+      showToast("مسابقه حذف شد.");
+      await loadAdminContests();
+      await loadSubmissions();
+      await loadContests();
+    } catch (err) {
+      showToast(err.message, "error");
+    }
+    return;
+  }
+
+  if (action === "review-submission") {
+    try {
+      await api(`/submissions/${id}`, {
+        method: "PATCH",
+        auth: true,
+        body: { reviewed: button.dataset.reviewed === "1" ? "false" : "true" },
+      });
+      await loadSubmissions();
+    } catch (err) {
+      showToast(err.message, "error");
+    }
+    return;
+  }
+
+  if (action === "delete-submission") {
+    if (!confirm("این پاسخ حذف میشود. ادامه میدهید؟")) return;
+    try {
+      await api(`/submissions/${id}`, { method: "DELETE", auth: true });
+      showToast("پاسخ حذف شد.");
+      await loadSubmissions();
+      await loadAdminContests();
+    } catch (err) {
+      showToast(err.message, "error");
+    }
+    return;
+  }
+
+  if (action === "download-my-answer") {
+    await downloadMyAnswer(id, button);
+    return;
+  }
+
+  if (action === "download-submission") {
+    await downloadSubmission(id);
+  }
+});
+
+document.addEventListener("submit", async (event) => {
+  const form = event.target;
+
+  if (form.matches(".answer-form")) {
+    event.preventDefault();
+    await submitAnswer(form);
+    return;
+  }
+
+  if (form.id === "loginForm") {
+    event.preventDefault();
+    const errorElement = $("#loginError");
+    errorElement.textContent = "";
+    try {
+      const data = await api("/auth/teacher-login", {
+        method: "POST",
+        body: { pin: $("#loginPin").value.trim() },
+      });
+      state.token = data.token;
+      localStorage.setItem("atomic_admin_token", data.token);
+      $("#loginModal").hidden = true;
+      enterAdmin();
+      showToast("خوش آمدید، پنل مدیریت آماده است.");
+    } catch (err) {
+      errorElement.textContent = err.message;
+    }
+    return;
+  }
+
+  if (form.id === "contestForm") {
+    event.preventDefault();
+    const button = $('button[type="submit"]', form);
+    button.disabled = true;
+    button.textContent = "در حال انتشار...";
+
+    const formData = new FormData();
+    formData.append("title", $("#contestTitle").value.trim());
+    formData.append("description", $("#contestDescription").value.trim());
+    formData.append("difficulty", $("#contestDifficulty").value);
+    formData.append("tags", $("#contestTags").value.trim());
+    formData.append("deadline", $("#contestDeadline").value);
+    formData.append("active", $("#contestActive").checked ? "true" : "false");
+    Array.from($("#contestFiles").files).forEach((file) => formData.append("files", file));
+
+    try {
+      await api("/contests", { method: "POST", auth: true, body: formData });
+      form.reset();
+      $("#contestActive").checked = true;
+      showToast("مسابقه منتشر شد و در صفحه اول قابل مشاهده است.");
+      await loadAdminContests();
+      await loadContests();
+    } catch (err) {
+      showToast(err.message, "error");
+    } finally {
+      button.disabled = false;
+      button.textContent = "انتشار مسابقه";
+    }
+    return;
+  }
+
+  if (form.matches(".edit-contest-form")) {
+    event.preventDefault();
+    const formData = new FormData();
+    formData.append("title", $('[name="title"]', form).value.trim());
+    formData.append("description", $('[name="description"]', form).value.trim());
+    formData.append("difficulty", $('[name="difficulty"]', form).value);
+    formData.append("tags", $('[name="tags"]', form).value.trim());
+    formData.append("deadline", $('[name="deadline"]', form).value);
+    formData.append("active", $('[name="active"]', form).checked ? "true" : "false");
+
+    const removed = $$('[name="remove_files"]:checked', form).map((checkbox) => Number(checkbox.value));
+    formData.append("remove_files", JSON.stringify(removed));
+    $$('[name="files"]', form).forEach((input) => {
+      Array.from(input.files).forEach((file) => formData.append("files", file));
+    });
+
+    try {
+      await api(`/contests/${form.dataset.id}`, { method: "PATCH", auth: true, body: formData });
+      showToast("تغییرات ذخیره شد.");
+      await loadAdminContests();
+      await loadContests();
+    } catch (err) {
+      showToast(err.message, "error");
+    }
+  }
+});
+
+$("#refreshBtn").addEventListener("click", () => loadContests(true));
+$("#myAnswersBtn").addEventListener("click", openMyAnswers);
+$("#myAnswersModal").addEventListener("click", (event) => {
+  if (event.target.id === "myAnswersModal") $("#myAnswersModal").hidden = true;
+});
+$("#adminLoginBtn").addEventListener("click", () => $("#loginModal").hidden = false);
+$("#adminLogoutBtn").addEventListener("click", exitAdmin);
+$("#loginCancelBtn").addEventListener("click", () => $("#loginModal").hidden = true);
+$$(".admin-tabs button").forEach((button) => {
+  button.addEventListener("click", () => showTab(button.dataset.tab));
+});
+
+async function init() {
+  await loadContests(true);
+  if (state.token) {
+    try {
+      await api("/auth/verify", { auth: true });
+      enterAdmin();
+    } catch {
+      state.token = "";
+      localStorage.removeItem("atomic_admin_token");
+    }
+  }
+}
+
+init();

@@ -1,0 +1,204 @@
+// db.js — دیتابیس محلی SQLite یا Postgres رایگان (Neon)
+// اگر DATABASE_URL ست شود از Postgres استفاده میشود، وگرنه همان SQLite محلی.
+require("dotenv").config();
+const fs = require("fs");
+const path = require("path");
+
+const driver = process.env.DATABASE_URL ? "postgres" : "sqlite";
+let sqliteDb = null;
+let pool = null;
+
+const SQLITE_SCHEMA = `
+  PRAGMA journal_mode = WAL;
+  PRAGMA foreign_keys = ON;
+
+  CREATE TABLE IF NOT EXISTS contests (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    title       TEXT NOT NULL,
+    description TEXT NOT NULL DEFAULT '',
+    difficulty  TEXT NOT NULL DEFAULT 'متوسط',
+    tags        TEXT NOT NULL DEFAULT '',
+    deadline    TEXT,
+    active      INTEGER NOT NULL DEFAULT 1,
+    created_at  TEXT NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS contest_files (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    contest_id    INTEGER NOT NULL REFERENCES contests(id) ON DELETE CASCADE,
+    original_name TEXT NOT NULL,
+    stored_name   TEXT NOT NULL,
+    size          INTEGER NOT NULL,
+    mime          TEXT,
+    created_at    TEXT NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS submissions (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    contest_id      INTEGER NOT NULL REFERENCES contests(id) ON DELETE CASCADE,
+    participant_name TEXT NOT NULL,
+    explanation     TEXT NOT NULL DEFAULT '',
+    original_name   TEXT,
+    stored_name     TEXT,
+    mime            TEXT,
+    size            INTEGER,
+    reviewed        INTEGER NOT NULL DEFAULT 0,
+    created_at      TEXT NOT NULL,
+    viewer_hash     TEXT
+  );
+
+  CREATE INDEX IF NOT EXISTS idx_contests_active ON contests(active);
+  CREATE INDEX IF NOT EXISTS idx_submissions_contest ON submissions(contest_id);
+  CREATE INDEX IF NOT EXISTS idx_submissions_viewer ON submissions(viewer_hash);
+`;
+
+const POSTGRES_SCHEMA = `
+  CREATE TABLE IF NOT EXISTS contests (
+    id          BIGSERIAL PRIMARY KEY,
+    title       TEXT NOT NULL,
+    description TEXT NOT NULL DEFAULT '',
+    difficulty  TEXT NOT NULL DEFAULT 'متوسط',
+    tags        TEXT NOT NULL DEFAULT '',
+    deadline    TEXT,
+    active      BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at  TEXT NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS contest_files (
+    id            BIGSERIAL PRIMARY KEY,
+    contest_id    BIGINT NOT NULL REFERENCES contests(id) ON DELETE CASCADE,
+    original_name TEXT NOT NULL,
+    stored_name   TEXT NOT NULL,
+    size          BIGINT NOT NULL,
+    mime          TEXT,
+    created_at    TEXT NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS submissions (
+    id              BIGSERIAL PRIMARY KEY,
+    contest_id      BIGINT NOT NULL REFERENCES contests(id) ON DELETE CASCADE,
+    participant_name TEXT NOT NULL,
+    explanation     TEXT NOT NULL DEFAULT '',
+    original_name   TEXT,
+    stored_name     TEXT,
+    mime            TEXT,
+    size            BIGINT,
+    reviewed        BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at      TEXT NOT NULL,
+    viewer_hash     TEXT
+  );
+
+  -- وقتی Cloudflare R2 استفاده نشود، فایلهای آپلودی مستقیم داخل همان دیتابیس ذخیره میشوند
+  CREATE TABLE IF NOT EXISTS stored_files (
+    id          BIGSERIAL PRIMARY KEY,
+    key         TEXT NOT NULL UNIQUE,
+    data        BYTEA NOT NULL,
+    mime        TEXT,
+    created_at  TEXT NOT NULL
+  );
+
+  ALTER TABLE submissions ADD COLUMN IF NOT EXISTS viewer_hash TEXT;
+  CREATE INDEX IF NOT EXISTS idx_contests_active ON contests(active);
+  CREATE INDEX IF NOT EXISTS idx_submissions_contest ON submissions(contest_id);
+  CREATE INDEX IF NOT EXISTS idx_submissions_viewer ON submissions(viewer_hash);
+`;
+
+function toPg(sql) {
+  let index = 0;
+  return sql.replace(/\?/g, () => `$${++index}`);
+}
+
+function createHelpers(executor = null) {
+  const getExecutor = () => executor || pool;
+
+  const helpers = {
+    get: async (sql, params = []) => {
+      if (driver === "sqlite") return sqliteDb.prepare(sql).get(...params);
+      const result = await getExecutor().query(toPg(sql), params);
+      return result.rows[0] || null;
+    },
+
+    all: async (sql, params = []) => {
+      if (driver === "sqlite") return sqliteDb.prepare(sql).all(...params);
+      const result = await getExecutor().query(toPg(sql), params);
+      return result.rows;
+    },
+
+    run: async (sql, params = []) => {
+      if (driver === "sqlite") {
+        const result = sqliteDb.prepare(sql).run(...params);
+        return { lastInsertRowid: Number(result.lastInsertRowid), changes: result.changes };
+      }
+      let text = toPg(sql);
+      if (/^\s*INSERT/i.test(text) && !/RETURNING/i.test(text)) text += " RETURNING id";
+      const result = await getExecutor().query(text, params);
+      return {
+        lastInsertRowid: result.rows[0] ? Number(result.rows[0].id) : null,
+        changes: result.rowCount,
+      };
+    },
+
+    exec: async (sql) => {
+      if (driver === "sqlite") return sqliteDb.exec(sql);
+      return getExecutor().query(sql);
+    },
+  };
+
+  // سازگاری با کد قدیمی: db.prepare(sql).get(...) حالا async است و باید await شود
+  helpers.prepare = (sql) => ({
+    get: (...params) => helpers.get(sql, params),
+    all: (...params) => helpers.all(sql, params),
+    run: (...params) => helpers.run(sql, params),
+  });
+
+  return helpers;
+}
+
+const db = createHelpers();
+
+async function initDb() {
+  if (driver === "sqlite") {
+    const dataDir = path.join(__dirname, "data");
+    fs.mkdirSync(dataDir, { recursive: true });
+    sqliteDb = new (require("node:sqlite").DatabaseSync)(path.join(dataDir, "contests.sqlite"));
+    sqliteDb.exec(SQLITE_SCHEMA);
+    return;
+  }
+
+  const { Pool } = require("pg");
+  pool = new Pool({
+    connectionString: process.env.DATABASE_URL,
+    ssl: process.env.PGSSLMODE === "disable" ? false : { rejectUnauthorized: false },
+    max: 5,
+  });
+  await pool.query(POSTGRES_SCHEMA);
+}
+
+async function transaction(fn) {
+  if (driver === "sqlite") {
+    sqliteDb.exec("BEGIN");
+    try {
+      const result = await fn(createHelpers());
+      sqliteDb.exec("COMMIT");
+      return result;
+    } catch (err) {
+      sqliteDb.exec("ROLLBACK");
+      throw err;
+    }
+  }
+
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const result = await fn(createHelpers(client));
+    await client.query("COMMIT");
+    return result;
+  } catch (err) {
+    await client.query("ROLLBACK");
+    throw err;
+  } finally {
+    client.release();
+  }
+}
+
+module.exports = { db, transaction, initDb, driver };

@@ -1,0 +1,260 @@
+// routes/submissions.js — ارسال پاسخ توسط شرکتکنندگان + مشاهده توسط معلم
+const express = require("express");
+const crypto = require("crypto");
+const { db } = require("../db");
+const { requireTeacher } = require("../middleware/auth");
+const { uploader, persistUploads, removeStoredFile, readStoredFile } = require("../uploads");
+const { createLimiter } = require("../rateLimit");
+
+const router = express.Router();
+const uploadSubmission = uploader("submissions", { field: "attachment", maxCount: 1 });
+
+// حداکثر ۸ ارسال از هر آدرس IP در ۱۰ دقیقه (جلوگیری از کرم/اسپم)
+const submitLimiter = createLimiter({
+  max: 8,
+  windowMs: 10 * 60 * 1000,
+  message: "تعداد ارسالها از این دستگاه زیاد شد",
+});
+
+const TOKEN_PATTERN = /^[a-f0-9]{32}$/i;
+
+function hashToken(token) {
+  return crypto.createHash("sha256").update(token).digest("hex");
+}
+
+function validName(name) {
+  return /^[\p{L}\s\-'.]{2,60}$/u.test(name);
+}
+
+function meaningfulText(text) {
+  const compact = text.replace(/\s+/g, "");
+  return compact.length >= 10 && new Set(compact).size >= 4;
+}
+
+async function sendStoredFile(res, subdir, storedName, originalName) {
+  const file = await readStoredFile(subdir, storedName);
+  const safeName = String(originalName || "پاسخ").replace(/[\r\n"]/g, "_");
+  res.setHeader("Content-Disposition", `attachment; filename*=UTF-8''${encodeURIComponent(safeName)}`);
+  res.setHeader("Content-Type", file.contentType || "application/octet-stream");
+  file.stream.on("error", () => res.destroy());
+  file.stream.pipe(res);
+}
+
+// POST /api/submissions — ارسال پاسخ (عمومی): نام + توضیح + فایل اختیاری
+router.post("/", submitLimiter, uploadSubmission, async (req, res) => {
+  const contestId = Number(req.body.contest_id);
+  const name = String(req.body.participant_name || "").trim().slice(0, 60);
+  const explanation = String(req.body.explanation || "").trim().slice(0, 10000);
+  const file = req.file;
+
+  let viewerToken = String(req.body.viewer_token || "").trim();
+  let issuedToken = null;
+  if (!TOKEN_PATTERN.test(viewerToken)) {
+    viewerToken = crypto.randomBytes(16).toString("hex");
+    issuedToken = viewerToken;
+  }
+  const viewerHash = hashToken(viewerToken);
+
+  const cleanupFile = async () => {
+    if (file) await removeStoredFile("submissions", file.filename);
+  };
+
+  if (!Number.isInteger(contestId) || contestId <= 0) {
+    await cleanupFile();
+    return res.status(400).json({ error: "مسابقه مشخص نشده است" });
+  }
+  if (!validName(name)) {
+    await cleanupFile();
+    return res.status(400).json({ error: "نام باید فقط شامل حروف باشد و بین ۲ تا ۶۰ کاراکتر باشد" });
+  }
+  if (!explanation && !file) {
+    await cleanupFile();
+    return res.status(400).json({ error: "توضیح متنی یا فایل پاسخ الزامی است" });
+  }
+  if (explanation && !meaningfulText(explanation)) {
+    await cleanupFile();
+    return res.status(400).json({ error: "توضیح خیلی کوتاه یا تکراری است؛ حداقل ۱۰ کاراکتر معتبر بنویسید" });
+  }
+
+  const contest = await db.get("SELECT id FROM contests WHERE id = ? AND active = 1", [contestId]);
+  if (!contest) {
+    await cleanupFile();
+    return res.status(404).json({ error: "این مسابقه فعال نیست یا پیدا نشد" });
+  }
+
+  const countRow = await db.get(
+    "SELECT COUNT(*) AS count FROM submissions WHERE contest_id = ? AND viewer_hash = ?",
+    [contestId, viewerHash]
+  );
+  if (Number(countRow.count) >= 3) {
+    await cleanupFile();
+    return res.status(429).json({ error: "برای هر مسابقه حداکثر ۳ پاسخ میشود ارسال کرد" });
+  }
+
+  if (explanation) {
+    const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+    const duplicate = await db.get(
+      `SELECT id FROM submissions
+       WHERE contest_id = ? AND viewer_hash = ? AND explanation = ? AND created_at > ?
+       LIMIT 1`,
+      [contestId, viewerHash, explanation, oneHourAgo]
+    );
+    if (duplicate) {
+      await cleanupFile();
+      return res.status(429).json({ error: "پاسخ مشابهی را اخیراً ارسال کرده اید" });
+    }
+  }
+
+  try {
+    await persistUploads("submissions", file ? [file] : []);
+    const result = await db.run(
+      `INSERT INTO submissions
+        (contest_id, participant_name, explanation, original_name, stored_name, mime, size, viewer_hash, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        contestId,
+        name,
+        explanation,
+        file ? file.originalname.slice(0, 180) : null,
+        file ? file.filename : null,
+        file ? file.mimetype : null,
+        file ? file.size : null,
+        viewerHash,
+        new Date().toISOString(),
+      ]
+    );
+
+    const payload = { ok: true, id: Number(result.lastInsertRowid) };
+    if (issuedToken) payload.viewer_token = issuedToken;
+    res.status(201).json(payload);
+  } catch (err) {
+    await cleanupFile();
+    console.error(err);
+    res.status(500).json({ error: "خطا در ثبت پاسخ" });
+  }
+});
+
+// POST /api/submissions/mine — پاسخهای همان شرکتکننده + وضعیت بررسی
+router.post("/mine", async (req, res) => {
+  const token = String(req.body.viewer_token || "").trim();
+  if (!TOKEN_PATTERN.test(token)) {
+    return res.status(400).json({ error: "شناسه شرکتکننده معتبر نیست" });
+  }
+
+  try {
+    const rows = await db.all(
+      `SELECT s.id, s.contest_id, s.participant_name, s.explanation, s.reviewed,
+              s.created_at, s.original_name, s.stored_name, c.title AS contest_title
+       FROM submissions s JOIN contests c ON c.id = s.contest_id
+       WHERE s.viewer_hash = ?
+       ORDER BY s.created_at DESC`,
+      [hashToken(token)]
+    );
+
+    res.json({
+      submissions: rows.map((row) => ({
+        id: row.id,
+        contest_id: row.contest_id,
+        contest_title: row.contest_title,
+        participant_name: row.participant_name,
+        explanation: row.explanation,
+        reviewed: Boolean(row.reviewed),
+        has_file: Boolean(row.stored_name),
+        file_name: row.original_name,
+        created_at: row.created_at,
+      })),
+    });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "خطا در دریافت پاسخها" });
+  }
+});
+
+// POST /api/submissions/:id/my-file — دانلود فایل پاسخ توسط همان شرکتکننده
+router.post("/:id/my-file", async (req, res) => {
+  const token = String(req.body.viewer_token || "").trim();
+  if (!TOKEN_PATTERN.test(token)) {
+    return res.status(400).json({ error: "شناسه شرکتکننده معتبر نیست" });
+  }
+
+  const submission = await db.get(
+    "SELECT original_name, stored_name, viewer_hash FROM submissions WHERE id = ?",
+    [Number(req.params.id)]
+  );
+  if (!submission || !submission.stored_name) {
+    return res.status(404).json({ error: "فایلی برای این پاسخ وجود ندارد" });
+  }
+  if (submission.viewer_hash !== hashToken(token)) {
+    return res.status(403).json({ error: "این پاسخ متعلق به شما نیست" });
+  }
+
+  try {
+    await sendStoredFile(res, "submissions", submission.stored_name, submission.original_name);
+  } catch {
+    res.status(404).json({ error: "فایل پیدا نشد" });
+  }
+});
+
+// GET /api/submissions — لیست کامل پاسخها (فقط معلم)
+router.get("/", requireTeacher, async (req, res) => {
+  try {
+    const rows = await db.all(
+      `SELECT s.id, s.contest_id, s.participant_name, s.explanation, s.original_name,
+              s.stored_name, s.mime, s.size, s.reviewed, s.created_at, c.title AS contest_title
+       FROM submissions s JOIN contests c ON c.id = s.contest_id
+       ORDER BY s.created_at DESC`
+    );
+
+    const submissions = rows.map((row) => ({
+      ...row,
+      reviewed: Boolean(row.reviewed),
+      has_file: Boolean(row.stored_name),
+      file_url: row.stored_name ? `/api/submissions/${row.id}/file` : null,
+    }));
+    res.json({ submissions });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "خطا در دریافت پاسخها" });
+  }
+});
+
+// GET /api/submissions/:id/file — دانلود فایل پاسخ (فقط معلم)
+router.get("/:id/file", requireTeacher, async (req, res) => {
+  const submission = await db.get(
+    "SELECT original_name, stored_name FROM submissions WHERE id = ?",
+    [Number(req.params.id)]
+  );
+  if (!submission || !submission.stored_name) {
+    return res.status(404).json({ error: "فایلی برای این پاسخ وجود ندارد" });
+  }
+
+  try {
+    await sendStoredFile(res, "submissions", submission.stored_name, submission.original_name);
+  } catch {
+    res.status(404).json({ error: "فایل پیدا نشد" });
+  }
+});
+
+// PATCH /api/submissions/:id — علامت «بررسی شد» (فقط معلم)
+router.patch("/:id", requireTeacher, async (req, res) => {
+  const id = Number(req.params.id);
+  const existing = await db.get("SELECT id FROM submissions WHERE id = ?", [id]);
+  if (!existing) return res.status(404).json({ error: "پاسخ پیدا نشد" });
+
+  const reviewed = ["1", "true", "on", "yes"].includes(String(req.body.reviewed).toLowerCase());
+  await db.run("UPDATE submissions SET reviewed = ? WHERE id = ?", [reviewed, id]);
+  res.json({ ok: true, reviewed });
+});
+
+// DELETE /api/submissions/:id — حذف پاسخ (فقط معلم)
+router.delete("/:id", requireTeacher, async (req, res) => {
+  const id = Number(req.params.id);
+  const submission = await db.get("SELECT stored_name FROM submissions WHERE id = ?", [id]);
+  if (!submission) return res.status(404).json({ error: "پاسخ پیدا نشد" });
+
+  await db.run("DELETE FROM submissions WHERE id = ?", [id]);
+  await removeStoredFile("submissions", submission.stored_name);
+  res.json({ ok: true });
+});
+
+module.exports = router;

@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>مسابقات فعال | مدرسه انرژی اتمی</title>
+    <link rel="stylesheet" href="./assets/styles.css" />
+  </head>
+  <body>
+    <div class="page-shell">
+      <!-- معرفی سایت (هدر جداگانه حذف شده است) -->
+      <section class="hero">
+        <span class="hero-badge">⚛️ مدرسه انرژی اتمی</span>
+        <h1>مسابقات فعال <span>کدنویسی</span></h1>
+        <p>
+          هر مسابقه شامل توضیح، فایلهای مورد نیاز و مهلت ارسال است. پاسخ خودتان را
+          به صورت متن یا فایل همراه با نامتان ارسال کنید؛ همه چیز از طریق بکاند ذخیره میشود.
+        </p>
+        <div class="hero-actions">
+          <button type="button" class="btn btn-ghost" id="refreshBtn">🔄 بروزرسانی مسابقات</button>
+          <button type="button" class="btn btn-ghost" id="myAnswersBtn">📋 پاسخهای من</button>
+          <span class="live-indicator"><i></i> اطلاعات زنده</span>
+        </div>
+      </section>
+
+      <!-- نمای عمومی: مسابقات -->
+      <section id="publicSection">
+        <div class="section-heading">
+          <h2>مسابقات در حال برگزاری</h2>
+          <p id="contestCount">در حال بارگذاری...</p>
+        </div>
+        <div class="contests-grid" id="contestsGrid">
+          <div class="skeleton"></div>
+          <div class="skeleton"></div>
+        </div>
+      </section>
+
+      <!-- پنل مدیریت: فقط بعد از وارد کردن کد نمایش داده میشود -->
+      <section class="admin-section" id="adminSection" hidden>
+        <div class="admin-topbar">
+          <div>
+            <span class="admin-chip">دسترسی خصوصی</span>
+            <h2>پنل مدیریت مسابقات</h2>
+          </div>
+          <button type="button" class="btn btn-danger-ghost btn-small" id="adminLogoutBtn">خروج از پنل</button>
+        </div>
+
+        <div class="admin-tabs" role="tablist">
+          <button type="button" class="active" data-tab="create">＋ مسابقه جدید</button>
+          <button type="button" data-tab="list">مسابقات من</button>
+          <button type="button" data-tab="submissions">پاسخها <span class="badge-count" id="submissionBadge">0</span></button>
+        </div>
+
+        <div class="tab-panel" id="tab-create">
+          <form id="contestForm" class="form-card" autocomplete="off">
+            <div class="form-grid">
+              <div class="field">
+                <label for="contestTitle">عنوان مسابقه *</label>
+                <input type="text" id="contestTitle" maxlength="120" placeholder="مثال: ساخت چت بات پایتون" required />
+              </div>
+              <div class="field">
+                <label for="contestDifficulty">سطح دشواری</label>
+                <select id="contestDifficulty">
+                  <option value="آسان">🟢 آسان</option>
+                  <option value="متوسط" selected>🟡 متوسط</option>
+                  <option value="سخت">🔴 سخت</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="contestTags">برچسبها (با کاما جدا کنید)</label>
+                <input type="text" id="contestTags" placeholder="python, api, چت بات" />
+              </div>
+              <div class="field">
+                <label for="contestDeadline">مهلت ارسال</label>
+                <input type="date" id="contestDeadline" />
+              </div>
+              <div class="field full">
+                <label for="contestDescription">توضیحات مسابقه (متن)</label>
+                <textarea id="contestDescription" placeholder="شرح کامل مسابقه، شرایط و نحوه ارسال پاسخ..."></textarea>
+                <small>برای انتشار، یا توضیحات بنویسید یا حداقل یک فایل ضمیمه کنید.</small>
+              </div>
+              <div class="field full">
+                <label for="contestFiles">فایلهای ضمیمه مسابقه (حداکثر ۵ فایل، هر کدام تا ۱۰ مگابایت)</label>
+                <input type="file" id="contestFiles" multiple />
+              </div>
+              <div class="field full checkbox-field">
+                <input type="checkbox" id="contestActive" checked />
+                <label for="contestActive">مسابقه بلافاصله در صفحه اول نمایش داده شود</label>
+              </div>
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary">انتشار مسابقه</button>
+              <button type="reset" class="btn btn-ghost">پاک کردن فرم</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="tab-panel" id="tab-list" hidden>
+          <div id="adminContestsList"></div>
+        </div>
+
+        <div class="tab-panel" id="tab-submissions" hidden>
+          <div id="adminSubmissionsList"></div>
+        </div>
+      </section>
+
+      <footer class="site-footer">
+        <span>⚛️ مدرسه انرژی اتمی — مسابقات کدنویسی</span>
+        <button type="button" class="admin-link" id="adminLoginBtn">🔐 ورود مدیر</button>
+      </footer>
+    </div>
+
+    <!-- پنجره ورود مدیر -->
+    <div class="modal" id="loginModal" hidden>
+      <form class="modal-card" id="loginForm" autocomplete="off">
+        <h2>🔐 ورود به پنل مدیریت</h2>
+        <p>کد ورود فقط روی سرور بررسی میشود و در صفحه سایت ذخیره نمیشود.</p>
+        <div class="field">
+          <label for="loginPin">کد مدیریت</label>
+          <input type="password" id="loginPin" inputmode="numeric" placeholder="•••••" required />
+        </div>
+        <p class="form-message error" id="loginError"></p>
+        <div class="modal-actions">
+          <button type="submit" class="btn btn-primary">ورود</button>
+          <button type="button" class="btn btn-ghost" id="loginCancelBtn">انصراف</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- پاسخهای خود شرکتکننده (بدون نیاز به ورود مدیر) -->
+    <div class="modal" id="myAnswersModal" hidden>
+      <div class="modal-card wide">
+        <div class="modal-head">
+          <div>
+            <h2>📋 پاسخهای من</h2>
+            <p>پاسخهای ارسالشده از این مرورگر و وضعیت بررسی آنها. فقط شما و مدیر به فایلهای ارسالی دسترسی دارید.</p>
+          </div>
+          <button type="button" class="btn btn-ghost btn-small" data-action="close-my-answers">✕ بستن</button>
+        </div>
+        <div id="myAnswersList"></div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" hidden></div>
+
+    <script src="./assets/config.js"></script>
+    <script src="./assets/app.js"></script>
+  </body>
+</html>
