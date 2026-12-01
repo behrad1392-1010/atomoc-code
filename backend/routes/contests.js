@@ -68,7 +68,7 @@ router.get("/", optionalTeacher, async (req, res) => {
   try {
     const rows = req.teacher
       ? await db.all("SELECT * FROM contests ORDER BY active DESC, created_at DESC")
-      : await db.all("SELECT * FROM contests WHERE active = 1 ORDER BY created_at DESC");
+      : await db.all("SELECT * FROM contests WHERE active ORDER BY created_at DESC");
     const contests = [];
     for (const row of rows) contests.push(await decorate(row, req.teacher));
     res.json({ contests });
