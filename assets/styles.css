@@ -825,3 +825,59 @@ input[type="file"] {
   .hero h1 { font-size: 1.5rem; }
   .contests-grid { grid-template-columns: 1fr; }
 }
+
+/* ---------------- وضعیت آماده‌سازی ---------------- */
+.boot-state {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 34px 20px;
+  text-align: center;
+  border: 1.6px solid var(--border);
+  border-radius: 18px;
+  background: var(--surface);
+}
+.boot-counter {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 2.6rem;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--blue);
+}
+.boot-counter small {
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--dim);
+}
+.boot-bar {
+  width: min(260px, 82%);
+  height: 8px;
+  border-radius: 999px;
+  background: var(--surface-3);
+  overflow: hidden;
+}
+.boot-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--blue), var(--teal));
+  transition: width 0.9s linear;
+}
+.boot-state h3 {
+  margin: 4px 0 0;
+  font-size: 1rem;
+}
+.boot-state p {
+  margin: 0;
+  max-width: 46ch;
+  color: var(--dim);
+  font-size: 0.85rem;
+  line-height: 1.9;
+}
+.boot-state .btn {
+  margin-top: 4px;
+}
