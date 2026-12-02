@@ -18,10 +18,11 @@ if (!process.env.JWT_SECRET || !process.env.TEACHER_PIN) {
 const app = express();
 const PORT = process.env.PORT || 4000;
 // Render بهطور خودکار آدرس سایتتان را در RENDER_EXTERNAL_URL میگذارد
-const frontendOrigin = process.env.FRONTEND_ORIGIN || process.env.RENDER_EXTERNAL_URL;
-const allowedOrigins = frontendOrigin && frontendOrigin !== "*"
-  ? frontendOrigin.split(",").map((origin) => origin.trim())
-  : "*";
+const configuredOrigins = (process.env.FRONTEND_ORIGIN || "")
+  .split(",")
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+const allowedOrigins = configuredOrigins.length ? configuredOrigins : "*";
 
 app.set("trust proxy", 1);
 app.use(cors({ origin: allowedOrigins, methods: ["GET", "POST", "PATCH", "DELETE", "OPTIONS"], allowedHeaders: ["Content-Type", "Authorization"] }));
