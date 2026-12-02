@@ -14,12 +14,13 @@
         <h1>مسابقات فعال <span>کدنویسی</span></h1>
         <p>
           هر مسابقه شامل توضیح، فایلهای مورد نیاز و مهلت ارسال است. پاسخ خودتان را
-          به صورت متن یا فایل همراه با نامتان ارسال کنید؛ همه چیز از طریق بکاند ذخیره میشود.
+          به صورت متن یا فایل همراه با نامتان بفرستید؛ پاسخ شما همینجا ثبت میشود و
+          مدیر میتواند آن را بررسی کند.
         </p>
         <div class="hero-actions">
           <button type="button" class="btn btn-ghost" id="refreshBtn">🔄 بروزرسانی مسابقات</button>
           <button type="button" class="btn btn-ghost" id="myAnswersBtn">📋 پاسخهای من</button>
-          <span class="live-indicator"><i></i> اطلاعات زنده</span>
+          <span class="live-indicator"><i></i> آنلاین</span>
         </div>
       </section>
 
@@ -27,7 +28,7 @@
       <section id="publicSection">
         <div class="section-heading">
           <h2>مسابقات در حال برگزاری</h2>
-          <p id="contestCount">در حال بارگذاری...</p>
+          <p id="contestCount">در حال آمادهسازی...</p>
         </div>
         <div class="contests-grid" id="contestsGrid">
           <div class="skeleton"></div>
@@ -114,7 +115,7 @@
     <div class="modal" id="loginModal" hidden>
       <form class="modal-card" id="loginForm" autocomplete="off">
         <h2>🔐 ورود به پنل مدیریت</h2>
-        <p>کد ورود فقط روی سرور بررسی میشود و در صفحه سایت ذخیره نمیشود.</p>
+        <p>این بخش مخصوص مدیر است. کد ورود را وارد کنید.</p>
         <div class="field">
           <label for="loginPin">کد مدیریت</label>
           <input type="password" id="loginPin" inputmode="numeric" placeholder="•••••" required />
@@ -133,7 +134,7 @@
         <div class="modal-head">
           <div>
             <h2>📋 پاسخهای من</h2>
-            <p>پاسخهای ارسالشده از این مرورگر و وضعیت بررسی آنها. فقط شما و مدیر به فایلهای ارسالی دسترسی دارید.</p>
+            <p>پاسخهای ارسالشده از این مرورگر و وضعیت بررسی آنها. فقط خودتان و مدیر میتوانید این پاسخها را ببینید.</p>
           </div>
           <button type="button" class="btn btn-ghost btn-small" data-action="close-my-answers">✕ بستن</button>
         </div>
