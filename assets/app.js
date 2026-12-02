@@ -86,18 +86,117 @@ async function api(path, { method = "GET", body, auth = false } = {}) {
   const response = await fetch(`${API_BASE}${path}`, { method, headers, body: payload });
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
-    const error = new Error(data.error || "خطا در ارتباط با سرور");
+    const error = new Error(data.error || "مشکلی پیش آمد، دوباره تلاش کنید");
     error.status = response.status;
     throw error;
   }
   return data;
 }
 
+/* ------------------------- آماده‌سازی اتصال ------------------------- */
+
+let bootTimer = null;
+let bootRun = 0;
+
+function delay(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function pingBackend(timeoutMs = 6000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const response = await fetch(`${API_BASE}/health`, { cache: "no-store", signal: controller.signal });
+    if (!response.ok) return false;
+    const data = await response.json().catch(() => ({}));
+    return Boolean(data.ok);
+  } catch {
+    return false;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function stopBootTimer() {
+  if (bootTimer) {
+    clearInterval(bootTimer);
+    bootTimer = null;
+  }
+}
+
+function renderBooting(seconds, note = "") {
+  const total = 60;
+  const progress = Math.max(0, Math.min(100, Math.round((seconds / total) * 100)));
+  const faSeconds = Number(seconds).toLocaleString("fa-IR");
+  const expired = note === "expired";
+  $("#contestCount").textContent = expired ? "هنوز آماده نشده…" : "لطفاً چند لحظه صبر کنید…";
+  $("#contestsGrid").innerHTML = `
+    <div class="boot-state">
+      <div class="boot-counter"><span>${faSeconds}</span><small>ثانیه</small></div>
+      <div class="boot-bar"><i style="width:${progress}%"></i></div>
+      <h3>${expired ? "اطلاعات هنوز آماده نیست" : "در حال آماده‌سازی سایت…"}</h3>
+      <p>${expired
+        ? "اگر می‌خواهی از اول امتحان کنی، دوباره بارگذاری کن. اگر باز هم نیامد، ثانیه‌شمار خودش از نو شروع می‌شود."
+        : "سرور در حال بیدار شدن است؛ لطفاً صفحه را نبندید."}</p>
+      ${expired ? '<button type="button" class="btn btn-primary" data-action="retry-load">🔄 بارگذاری دوباره</button>' : ""}
+    </div>`;
+}
+
+function renderOffline() {
+  $("#contestCount").textContent = "در انتظار اتصال…";
+  $("#contestsGrid").innerHTML = `
+    <div class="empty-state">
+      <h3>سایت هنوز آماده نشده است</h3>
+      <p>اتصال به سرور مسابقات برقرار نشد. اینترنت خود را بررسی کنید و دوباره تلاش کنید.</p>
+      <button type="button" class="btn btn-primary" data-action="retry-load">🔄 تلاش دوباره</button>
+    </div>`;
+}
+
+async function boot() {
+  const run = ++bootRun;
+  stopBootTimer();
+  let seconds = 0;
+  let note = "";
+  renderBooting(seconds, note);
+
+  let ready = false;
+  const poll = (async () => {
+    let attempts = 0;
+    while (!ready && run === bootRun && attempts < 60) {
+      attempts += 1;
+      ready = await pingBackend();
+      if (!ready && run === bootRun) await delay(2500);
+    }
+  })();
+
+  bootTimer = setInterval(() => {
+    if (run !== bootRun || ready) return;
+    seconds += 1;
+    if (seconds === 60) note = "expired";
+    if (seconds >= 68) {
+      seconds = 0;
+      note = "";
+    }
+    renderBooting(seconds, note);
+  }, 1000);
+
+  await poll;
+  if (run !== bootRun) return false;
+  stopBootTimer();
+
+  if (!ready) {
+    renderOffline();
+    return false;
+  }
+  await loadContests(false);
+  return true;
+}
+
 /* ------------------------- نمای عمومی ------------------------- */
 
 function renderSkeletons() {
   $("#contestsGrid").innerHTML = '<div class="skeleton"></div><div class="skeleton"></div>';
-  $("#contestCount").textContent = "در حال بارگذاری...";
+  $("#contestCount").textContent = "لطفاً چند لحظه صبر کنید…";
 }
 
 function renderEmpty(title, text) {
@@ -183,8 +282,8 @@ async function loadContests(showLoading = false) {
     state.contests = data.contests || [];
     renderPublicContests();
   } catch (err) {
-    renderEmpty("ارتباط با سرور برقرار نشد", `${err.message}. مطمئن شوید سرور بکاند روشن است، سپس دوباره تلاش کنید.`);
-    showToast(err.message, "error");
+    renderEmpty("فعلاً نمی‌توانیم مسابقات را نمایش دهیم", "اتصال برقرار نشد. چند لحظه بعد دوباره تلاش کنید.");
+    showToast("اتصال به سرور برقرار نشد", "error");
   }
 }
 
@@ -496,6 +595,11 @@ document.addEventListener("click", async (event) => {
   const action = button.dataset.action;
   const id = Number(button.dataset.id);
 
+  if (action === "retry-load") {
+    await boot();
+    return;
+  }
+
   if (action === "toggle-answer") {
     const form = $(".answer-form", button.closest(".contest-card"));
     form.hidden = !form.hidden;
@@ -700,7 +804,7 @@ document.addEventListener("submit", async (event) => {
   }
 });
 
-$("#refreshBtn").addEventListener("click", () => loadContests(true));
+$("#refreshBtn").addEventListener("click", () => boot());
 $("#myAnswersBtn").addEventListener("click", openMyAnswers);
 $("#myAnswersModal").addEventListener("click", (event) => {
   if (event.target.id === "myAnswersModal") $("#myAnswersModal").hidden = true;
@@ -713,7 +817,7 @@ $$(".admin-tabs button").forEach((button) => {
 });
 
 async function init() {
-  await loadContests(true);
+  await boot();
   if (state.token) {
     try {
       await api("/auth/verify", { auth: true });
