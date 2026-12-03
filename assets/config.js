@@ -16,3 +16,23 @@ const FILES_BASE = BACKEND_ORIGIN
   : location.protocol === "file:"
     ? "http://localhost:4000/files/contests"
     : `${location.origin}/files/contests`;
+
+/* --- گرم نگه داشتن بک‌اند و دیتابیس برای کاربر عادی ---
+   هر ۳ دقیقه یک درخواست سبک می‌فرستد تا بعد از پایان ثانیه‌شمار،
+   ارسال پاسخ و «پاسخ‌های من» بدون معطلی انجام شود. */
+(function () {
+  const KEEP_ALIVE_INTERVAL = 3 * 60 * 1000;
+  function warmBackend() {
+    fetch(`${API_BASE}/health`, { cache: "no-store" }).catch(() => {});
+  }
+  setInterval(warmBackend, KEEP_ALIVE_INTERVAL);
+  window.__atomicWarmStarted = true;
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) warmBackend();
+  });
+  document.addEventListener("click", (event) => {
+    if (event.target.closest('[data-action="toggle-answer"], #myAnswersBtn')) {
+      warmBackend();
+    }
+  }, true);
+})();
