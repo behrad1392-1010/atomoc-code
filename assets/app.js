@@ -248,6 +248,47 @@ function fileListHtml(files, label = "فایلهای مسابقه") {
 
 /* ------------------------- رتبهبندی هفتگی ------------------------- */
 
+function isoDate(date) {
+  const pad = (value) => String(value).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+function parseIsoDate(value) {
+  const [year, month, day] = String(value).split("-").map(Number);
+  return new Date(year || 1970, (month || 1) - 1, day || 1);
+}
+
+// در ایران هفته از شنبه شروع می‌شود.
+function startOfWeek(date = new Date()) {
+  const result = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  const offset = (result.getDay() + 1) % 7;
+  result.setDate(result.getDate() - offset);
+  return result;
+}
+
+function currentWeekStart() {
+  return isoDate(startOfWeek());
+}
+
+function shiftWeek(weekStart, weeks) {
+  const date = parseIsoDate(weekStart);
+  date.setDate(date.getDate() + weeks * 7);
+  return isoDate(date);
+}
+
+function weekLabel(weekStart) {
+  if (!weekStart) return "—";
+  const start = parseIsoDate(weekStart);
+  const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 6);
+  return `${formatDate(start)} تا ${formatDate(end)}`;
+}
+
+function setRankingWeek(weekStart) {
+  const value = weekStart || currentWeekStart();
+  $("#rankingWeek").value = value;
+  $("#rankingWeekLabelAdmin").textContent = weekLabel(value);
+}
+
 function rankingBoardHtml(data) {
   const entries = data?.entries || [];
   if (!entries.length) return "";
@@ -276,7 +317,7 @@ function renderRankingPublic(data) {
   }
   section.hidden = false;
   $("#rankingWeekLabel").textContent = data.week_start
-    ? `هفته شروع ${formatDate(`${data.week_start}T00:00:00`)}`
+    ? `هفتهٔ ${weekLabel(data.week_start)}`
     : "رتبهبندی هفتگی";
   board.innerHTML = rankingBoardHtml(data);
 }
@@ -292,7 +333,7 @@ async function loadRankingPublic() {
 function renderRankingAdmin(data) {
   const box = $("#rankingAdminPreview");
   const board = rankingBoardHtml(data);
-  const week = data?.week_start ? formatDate(`${data.week_start}T00:00:00`) : "—";
+  const week = weekLabel($("#rankingWeek").value);
   box.innerHTML = `
     <p style="color:var(--dim);font-size:.85rem;margin-bottom:10px">رتبهبندی فعلی: ${escapeHtml(week)}</p>
     ${board
@@ -300,10 +341,12 @@ function renderRankingAdmin(data) {
       : '<div class="ranking-empty">هنوز رتبهبندیای منتشر نشده است.</div>'}`;
 }
 
-async function loadRankingForAdmin() {
+async function loadRankingForAdmin(week) {
+  const selected = week || $("#rankingWeek").value || "";
   try {
-    const data = await api("/rankings/admin", { auth: true });
-    $("#rankingWeek").value = data.week_start || "";
+    const query = selected ? `?week=${encodeURIComponent(selected)}` : "";
+    const data = await api(`/rankings/admin${query}`, { auth: true });
+    setRankingWeek(selected || data.week_start || currentWeekStart());
     [1, 2, 3].forEach((rank) => {
       const entry = (data.entries || []).find((item) => Number(item.rank) === rank);
       $(`#rank${rank}Name`).value = entry?.name || "";
@@ -645,6 +688,9 @@ async function openMyAnswers() {
           <button type="button" class="btn btn-ghost btn-small my-answer-file" data-action="download-my-answer" data-id="${answer.id}">
             📎 دانلود فایل من: ${escapeHtml(answer.file_name || "پاسخ")}
           </button>` : ""}
+        <button type="button" class="btn btn-danger-ghost btn-small my-answer-delete" data-action="delete-my-answer" data-id="${answer.id}">
+          🗑 حذف پاسخ من
+        </button>
       </div>`).join("");
   } catch (err) {
     container.innerHTML = `<p style="color:#ff8f80;font-size:.85rem">${escapeHtml(err.message)}</p>`;
@@ -807,6 +853,15 @@ document.addEventListener("click", async (event) => {
     return;
   }
 
+  if (action === "rank-week-prev" || action === "rank-week-next" || action === "rank-week-current") {
+    const base = $("#rankingWeek").value || currentWeekStart();
+    const target = action === "rank-week-current"
+      ? currentWeekStart()
+      : shiftWeek(base, action === "rank-week-prev" ? -1 : 1);
+    await loadRankingForAdmin(target);
+    return;
+  }
+
   if (action === "clear-ranking") {
     const week = $("#rankingWeek").value;
     if (!week) {
@@ -821,6 +876,23 @@ document.addEventListener("click", async (event) => {
       await loadRankingPublic();
     } catch (err) {
       showToast(err.message, "error");
+    }
+    return;
+  }
+
+  if (action === "delete-my-answer") {
+    if (!confirm("این پاسخ برای همیشه حذف شود؟")) return;
+    button.disabled = true;
+    try {
+      await api(`/submissions/${id}/mine`, {
+        method: "DELETE",
+        body: { viewer_token: getViewerToken() },
+      });
+      showToast("پاسخ شما حذف شد.");
+      await openMyAnswers();
+    } catch (err) {
+      showToast(err.message, "error");
+      button.disabled = false;
     }
     return;
   }
