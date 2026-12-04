@@ -96,7 +96,9 @@ async function api(path, { method = "GET", body, auth = false } = {}) {
 /* ------------------------- آماده‌سازی اتصال ------------------------- */
 
 let bootTimer = null;
+let keepAliveTimer = null;
 let bootRun = 0;
+const KEEP_ALIVE_MS = 3 * 60 * 1000;
 
 function delay(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -122,6 +124,23 @@ function stopBootTimer() {
     clearInterval(bootTimer);
     bootTimer = null;
   }
+}
+
+function stopKeepAlive() {
+  if (keepAliveTimer) {
+    clearInterval(keepAliveTimer);
+    keepAliveTimer = null;
+  }
+}
+
+// بعد از آماده شدن سایت، هر ۳ دقیقه بک‌اند و دیتابیس را بیدار نگه می‌دارد
+// تا ارسال پاسخ و «پاسخ‌های من» برای کاربر عادی سریع بماند.
+function startKeepAlive() {
+  if (window.__atomicWarmStarted) return;
+  stopKeepAlive();
+  keepAliveTimer = setInterval(() => {
+    pingBackend(20000);
+  }, KEEP_ALIVE_MS);
 }
 
 function renderBooting(seconds, note = "") {
@@ -155,11 +174,13 @@ function renderOffline() {
 async function boot() {
   const run = ++bootRun;
   stopBootTimer();
+  stopKeepAlive();
   let seconds = 0;
   let note = "";
+  let ready = false;
+  let loaded = false;
   renderBooting(seconds, note);
 
-  let ready = false;
   const poll = (async () => {
     let attempts = 0;
     while (!ready && run === bootRun && attempts < 60) {
@@ -167,10 +188,15 @@ async function boot() {
       ready = await pingBackend();
       if (!ready && run === bootRun) await delay(2500);
     }
+    if (!ready || run !== bootRun) return;
+    // ثانیه‌شمار تا وقتی لیست مسابقات و رتبهبندی واقعاً بارگذاری شوند ادامه دارد
+    loaded = true;
+    await loadContests(false);
+    await loadRankingPublic();
   })();
 
   bootTimer = setInterval(() => {
-    if (run !== bootRun || ready) return;
+    if (run !== bootRun || loaded) return;
     seconds += 1;
     if (seconds === 60) note = "expired";
     if (seconds >= 68) {
@@ -184,11 +210,11 @@ async function boot() {
   if (run !== bootRun) return false;
   stopBootTimer();
 
-  if (!ready) {
+  if (!ready || !loaded) {
     renderOffline();
     return false;
   }
-  await loadContests(false);
+  startKeepAlive();
   return true;
 }
 
@@ -218,6 +244,75 @@ function fileListHtml(files, label = "فایلهای مسابقه") {
           <span dir="ltr">${escapeHtml(formatSize(file.size))}</span>
         </a>`).join("")}
     </div>`;
+}
+
+/* ------------------------- رتبهبندی هفتگی ------------------------- */
+
+function rankingBoardHtml(data) {
+  const entries = data?.entries || [];
+  if (!entries.length) return "";
+  const medals = { 1: "🥇", 2: "🥈", 3: "🥉" };
+  const labels = { 1: "مقام اول", 2: "مقام دوم", 3: "مقام سوم" };
+  return entries.map((entry) => {
+    const rank = Number(entry.rank);
+    return `
+      <div class="rank-card rank-${rank}">
+        <span class="rank-medal">${medals[rank] || "🏅"}</span>
+        <span class="rank-place">${labels[rank] || `مقام ${rank}`}</span>
+        <span class="rank-name" dir="auto">${escapeHtml(entry.name)}</span>
+        ${entry.note ? `<span class="rank-note">${escapeHtml(entry.note)}</span>` : ""}
+      </div>`;
+  }).join("");
+}
+
+function renderRankingPublic(data) {
+  const section = $("#rankingSection");
+  const board = $("#rankingBoard");
+  const entries = data?.entries || [];
+  if (!entries.length) {
+    section.hidden = true;
+    board.innerHTML = "";
+    return;
+  }
+  section.hidden = false;
+  $("#rankingWeekLabel").textContent = data.week_start
+    ? `هفته شروع ${formatDate(`${data.week_start}T00:00:00`)}`
+    : "رتبهبندی هفتگی";
+  board.innerHTML = rankingBoardHtml(data);
+}
+
+async function loadRankingPublic() {
+  try {
+    renderRankingPublic(await api("/rankings"));
+  } catch {
+    $("#rankingSection").hidden = true;
+  }
+}
+
+function renderRankingAdmin(data) {
+  const box = $("#rankingAdminPreview");
+  const board = rankingBoardHtml(data);
+  const week = data?.week_start ? formatDate(`${data.week_start}T00:00:00`) : "—";
+  box.innerHTML = `
+    <p style="color:var(--dim);font-size:.85rem;margin-bottom:10px">رتبهبندی فعلی: ${escapeHtml(week)}</p>
+    ${board
+      ? `<div class="ranking-board">${board}</div>`
+      : '<div class="ranking-empty">هنوز رتبهبندیای منتشر نشده است.</div>'}`;
+}
+
+async function loadRankingForAdmin() {
+  try {
+    const data = await api("/rankings/admin", { auth: true });
+    $("#rankingWeek").value = data.week_start || "";
+    [1, 2, 3].forEach((rank) => {
+      const entry = (data.entries || []).find((item) => Number(item.rank) === rank);
+      $(`#rank${rank}Name`).value = entry?.name || "";
+      $(`#rank${rank}Note`).value = entry?.note || "";
+    });
+    renderRankingAdmin(data);
+  } catch (err) {
+    $("#rankingAdminPreview").innerHTML = `<p style="color:#ff8f80;font-size:.85rem">${escapeHtml(err.message)}</p>`;
+  }
 }
 
 function renderPublicContests() {
@@ -350,6 +445,7 @@ function showTab(tab) {
 
   if (tab === "list") loadAdminContests();
   if (tab === "submissions") loadSubmissions();
+  if (tab === "ranking") loadRankingForAdmin();
 }
 
 function enterAdmin() {
@@ -604,7 +700,11 @@ document.addEventListener("click", async (event) => {
     const form = $(".answer-form", button.closest(".contest-card"));
     form.hidden = !form.hidden;
     button.textContent = form.hidden ? "ارسال پاسخ" : "بستن فرم پاسخ";
-    if (!form.hidden) $(".answer-name", form).focus();
+    if (!form.hidden) {
+      // همین لحظه‌ای که فرم باز می‌شود، بک‌اند را گرم می‌کنیم
+      pingBackend(20000);
+      $(".answer-name", form).focus();
+    }
     return;
   }
 
@@ -707,6 +807,24 @@ document.addEventListener("click", async (event) => {
     return;
   }
 
+  if (action === "clear-ranking") {
+    const week = $("#rankingWeek").value;
+    if (!week) {
+      showToast("اول تاریخ شروع هفته را مشخص کنید", "error");
+      return;
+    }
+    if (!confirm("رتبهبندی این هفته حذف شود؟")) return;
+    try {
+      await api(`/rankings/${encodeURIComponent(week)}`, { method: "DELETE", auth: true });
+      showToast("رتبهبندی حذف شد.");
+      await loadRankingForAdmin();
+      await loadRankingPublic();
+    } catch (err) {
+      showToast(err.message, "error");
+    }
+    return;
+  }
+
   if (action === "download-my-answer") {
     await downloadMyAnswer(id, button);
     return;
@@ -777,6 +895,37 @@ document.addEventListener("submit", async (event) => {
     return;
   }
 
+  if (form.id === "rankingForm") {
+    event.preventDefault();
+    const button = $('button[type="submit"]', form);
+    button.disabled = true;
+    button.textContent = "در حال ذخیره...";
+    try {
+      await api("/rankings", {
+        method: "POST",
+        auth: true,
+        body: {
+          week_start: $("#rankingWeek").value,
+          first_name: $("#rank1Name").value.trim(),
+          first_note: $("#rank1Note").value.trim(),
+          second_name: $("#rank2Name").value.trim(),
+          second_note: $("#rank2Note").value.trim(),
+          third_name: $("#rank3Name").value.trim(),
+          third_note: $("#rank3Note").value.trim(),
+        },
+      });
+      showToast("رتبهبندی هفتگی منتشر شد.");
+      await loadRankingForAdmin();
+      await loadRankingPublic();
+    } catch (err) {
+      showToast(err.message, "error");
+    } finally {
+      button.disabled = false;
+      button.textContent = "ذخیره و انتشار رتبهبندی";
+    }
+    return;
+  }
+
   if (form.matches(".edit-contest-form")) {
     event.preventDefault();
     const formData = new FormData();
@@ -806,6 +955,9 @@ document.addEventListener("submit", async (event) => {
 
 $("#refreshBtn").addEventListener("click", () => boot());
 $("#myAnswersBtn").addEventListener("click", openMyAnswers);
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) pingBackend(20000);
+});
 $("#myAnswersModal").addEventListener("click", (event) => {
   if (event.target.id === "myAnswersModal") $("#myAnswersModal").hidden = true;
 });

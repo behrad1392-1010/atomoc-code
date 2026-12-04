@@ -881,3 +881,70 @@ input[type="file"] {
 .boot-state .btn {
   margin-top: 4px;
 }
+
+/* ---------------- رتبهبندی هفتگی ---------------- */
+.ranking-section {
+  margin-bottom: 26px;
+}
+.ranking-board {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+.rank-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 22px 14px;
+  text-align: center;
+  border: 1.6px solid var(--border-soft);
+  border-radius: 18px;
+  background: linear-gradient(160deg, var(--surface), var(--surface-2));
+}
+.rank-card.rank-1 {
+  border-color: rgba(255, 209, 102, 0.8);
+  box-shadow: 0 0 0 1px rgba(255, 209, 102, 0.12);
+}
+.rank-card.rank-2 {
+  border-color: rgba(201, 209, 217, 0.75);
+}
+.rank-card.rank-3 {
+  border-color: rgba(217, 136, 89, 0.8);
+}
+.rank-medal {
+  font-size: 2rem;
+  line-height: 1.2;
+}
+.rank-place {
+  color: var(--dim);
+  font-size: 0.78rem;
+}
+.rank-name {
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.5;
+}
+.rank-note {
+  color: var(--dim);
+  font-size: 0.8rem;
+}
+.ranking-empty {
+  grid-column: 1 / -1;
+  padding: 22px;
+  text-align: center;
+  color: var(--dim);
+  border: 1.6px dashed var(--border-soft);
+  border-radius: 16px;
+  background: var(--surface);
+}
+.ranking-admin-preview {
+  margin-top: 18px;
+}
+
+@media screen and (max-width: 700px) {
+  .ranking-board {
+    grid-template-columns: 1fr;
+  }
+}
