@@ -118,9 +118,15 @@
           <form id="rankingForm" class="form-card" autocomplete="off">
             <div class="form-grid">
               <div class="field full">
-                <label for="rankingWeek">تاریخ شروع هفته *</label>
-                <input type="date" id="rankingWeek" required />
-                <small>برای هفته جدید تاریخ را عوض کنید؛ رتبهبندی هفته قبل آرشیو میشود و در سایت نمایش داده نمیشود.</small>
+                <label>هفتهٔ رتبه‌بندی</label>
+                <div class="week-picker">
+                  <button type="button" class="btn btn-ghost btn-small" data-action="rank-week-prev">هفتهٔ قبل</button>
+                  <span class="week-picker-label" id="rankingWeekLabelAdmin">—</span>
+                  <button type="button" class="btn btn-ghost btn-small" data-action="rank-week-next">هفتهٔ بعد</button>
+                  <button type="button" class="btn btn-ghost btn-small" data-action="rank-week-current">هفتهٔ جاری</button>
+                </div>
+                <input type="hidden" id="rankingWeek" />
+                <small>هفته خودکار از شنبه حساب می‌شود؛ نیازی به وارد کردن تاریخ نیست. رتبه‌بندی هر هفته آرشیو می‌شود و سایت همیشه آخرین هفتهٔ ثبت‌شده را نشان می‌دهد.</small>
               </div>
 
               <div class="field">
