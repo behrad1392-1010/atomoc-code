@@ -47,9 +47,20 @@ const SQLITE_SCHEMA = `
     viewer_hash     TEXT
   );
 
+  CREATE TABLE IF NOT EXISTS weekly_rankings (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    week_start TEXT NOT NULL,
+    rank       INTEGER NOT NULL CHECK(rank >= 1 AND rank <= 3),
+    name       TEXT NOT NULL,
+    note       TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    UNIQUE(week_start, rank)
+  );
+
   CREATE INDEX IF NOT EXISTS idx_contests_active ON contests(active);
   CREATE INDEX IF NOT EXISTS idx_submissions_contest ON submissions(contest_id);
   CREATE INDEX IF NOT EXISTS idx_submissions_viewer ON submissions(viewer_hash);
+  CREATE INDEX IF NOT EXISTS idx_weekly_rankings_week ON weekly_rankings(week_start);
 `;
 
 const POSTGRES_SCHEMA = `
@@ -97,10 +108,21 @@ const POSTGRES_SCHEMA = `
     created_at  TEXT NOT NULL
   );
 
+  CREATE TABLE IF NOT EXISTS weekly_rankings (
+    id         BIGSERIAL PRIMARY KEY,
+    week_start TEXT NOT NULL,
+    rank       INTEGER NOT NULL CHECK(rank >= 1 AND rank <= 3),
+    name       TEXT NOT NULL,
+    note       TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    UNIQUE(week_start, rank)
+  );
+
   ALTER TABLE submissions ADD COLUMN IF NOT EXISTS viewer_hash TEXT;
   CREATE INDEX IF NOT EXISTS idx_contests_active ON contests(active);
   CREATE INDEX IF NOT EXISTS idx_submissions_contest ON submissions(contest_id);
   CREATE INDEX IF NOT EXISTS idx_submissions_viewer ON submissions(viewer_hash);
+  CREATE INDEX IF NOT EXISTS idx_weekly_rankings_week ON weekly_rankings(week_start);
 `;
 
 function toPg(sql) {
