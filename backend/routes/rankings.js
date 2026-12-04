@@ -21,6 +21,16 @@ function latestWeekRows() {
   );
 }
 
+function weekRows(weekStart) {
+  return db.all(
+    `SELECT week_start, rank, name, note, created_at
+     FROM weekly_rankings
+     WHERE week_start = ?
+     ORDER BY rank ASC`,
+    [weekStart]
+  );
+}
+
 function payload(rows) {
   return {
     week_start: rows.length ? rows[0].week_start : null,
@@ -45,8 +55,12 @@ router.get("/", async (req, res) => {
 
 // GET /api/rankings/admin — همان رتبهبندی فعلی برای فرم مدیر
 router.get("/admin", requireTeacher, async (req, res) => {
+  const week = String(req.query.week || "").trim();
+  if (week && !DATE_PATTERN.test(week)) {
+    return res.status(400).json({ error: "تاریخ هفته معتبر نیست" });
+  }
   try {
-    res.json(payload(await latestWeekRows()));
+    res.json(payload(await (week ? weekRows(week) : latestWeekRows())));
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "خطا در دریافت رتبهبندی" });

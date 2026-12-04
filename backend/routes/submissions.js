@@ -235,6 +235,33 @@ router.get("/:id/file", requireTeacher, async (req, res) => {
   }
 });
 
+// DELETE /api/submissions/:id/mine — حذف پاسخ توسط خود شرکت‌کننده
+router.delete("/:id/mine", async (req, res) => {
+  const token = String(req.body.viewer_token || "").trim();
+  if (!TOKEN_PATTERN.test(token)) {
+    return res.status(400).json({ error: "شناسه شرکت‌کننده معتبر نیست" });
+  }
+
+  const id = Number(req.params.id);
+  const submission = await db.get(
+    "SELECT stored_name, viewer_hash FROM submissions WHERE id = ?",
+    [id]
+  );
+  if (!submission) return res.status(404).json({ error: "پاسخ پیدا نشد" });
+  if (submission.viewer_hash !== hashToken(token)) {
+    return res.status(403).json({ error: "این پاسخ متعلق به شما نیست" });
+  }
+
+  try {
+    await db.run("DELETE FROM submissions WHERE id = ?", [id]);
+    await removeStoredFile("submissions", submission.stored_name);
+    res.json({ ok: true });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "خطا در حذف پاسخ" });
+  }
+});
+
 // PATCH /api/submissions/:id — علامت «بررسی شد» (فقط معلم)
 router.patch("/:id", requireTeacher, async (req, res) => {
   const id = Number(req.params.id);
