@@ -1033,3 +1033,33 @@ input[type="file"] {
     grid-template-columns: 1fr;
   }
 }
+
+/* --- انتخاب تاریخ شمسی برای مهلت مسابقه --- */
+.deadline-custom {
+  margin-top: 8px;
+}
+.jalali-date {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr 1fr;
+  gap: 8px;
+}
+.jalali-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.jalali-cell label {
+  font-size: 0.8rem;
+  color: var(--dim);
+}
+.jalali-cell select {
+  width: 100%;
+}
+@media screen and (max-width: 520px) {
+  .jalali-date {
+    grid-template-columns: 1fr 1fr;
+  }
+  .jalali-cell:last-child {
+    grid-column: 1 / -1;
+  }
+}
