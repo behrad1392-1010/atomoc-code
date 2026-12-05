@@ -28,7 +28,10 @@
       <section class="ranking-section" id="rankingSection" hidden>
         <div class="section-heading">
           <h2>🏆 رتبهبندی هفتگی</h2>
-          <p id="rankingWeekLabel">—</p>
+          <div class="ranking-meta">
+            <p id="rankingWeekLabel">—</p>
+            <p class="ranking-contest-label" id="rankingContestLabel" hidden></p>
+          </div>
         </div>
         <div class="ranking-board" id="rankingBoard"></div>
       </section>
@@ -87,8 +90,8 @@
               </div>
               <div class="field full">
                 <label for="contestDescription">توضیحات مسابقه (متن)</label>
-                <textarea id="contestDescription" placeholder="شرح کامل مسابقه، شرایط و نحوه ارسال پاسخ..."></textarea>
-                <small>برای انتشار، یا توضیحات بنویسید یا حداقل یک فایل ضمیمه کنید.</small>
+                <textarea id="contestDescription" rows="7" placeholder="شرح کامل مسابقه، شرایط و نحوه ارسال پاسخ..."></textarea>
+                <small>برای خوانایی بهتر، هر بخش را در یک خط جدا بنویس و بین بخش‌ها یک خط خالی بگذار. کاربران می‌توانند متن را در پنجرهٔ مطالعهٔ کامل، بزرگ‌تر و راحت‌تر بخوانند.</small>
               </div>
               <div class="field full">
                 <label for="contestFiles">فایلهای ضمیمه مسابقه (حداکثر ۵ فایل، هر کدام تا ۱۰ مگابایت)</label>
@@ -127,6 +130,14 @@
                 </div>
                 <input type="hidden" id="rankingWeek" />
                 <small>هفته خودکار از شنبه حساب می‌شود؛ نیازی به وارد کردن تاریخ نیست. رتبه‌بندی هر هفته آرشیو می‌شود و سایت همیشه آخرین هفتهٔ ثبت‌شده را نشان می‌دهد.</small>
+              </div>
+
+              <div class="field full">
+                <label for="rankingContest">🏁 این رتبه‌بندی مربوط به کدام مسابقه است؟ (اختیاری)</label>
+                <select id="rankingContest">
+                  <option value="">— بدون مسابقه —</option>
+                </select>
+                <small>اگر مسابقه را انتخاب کنی، نامش بالای جدول رتبه‌بندی برای همه نمایش داده می‌شود.</small>
               </div>
 
               <div class="field">
@@ -199,6 +210,20 @@
           <button type="button" class="btn btn-ghost btn-small" data-action="close-my-answers">✕ بستن</button>
         </div>
         <div id="myAnswersList"></div>
+      </div>
+    </div>
+
+    <!-- مطالعهٔ کامل توضیحات مسابقه -->
+    <div class="modal" id="descriptionModal" hidden>
+      <div class="modal-card description-modal-card">
+        <div class="modal-head">
+          <div>
+            <h2 id="descriptionModalTitle">توضیحات مسابقه</h2>
+            <p id="descriptionModalMeta"></p>
+          </div>
+          <button type="button" class="btn btn-ghost btn-small" data-action="close-description">✕ بستن</button>
+        </div>
+        <div class="description-reading" id="descriptionModalBody"></div>
       </div>
     </div>
 
