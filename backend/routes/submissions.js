@@ -86,9 +86,9 @@ router.post("/", submitLimiter, uploadSubmission, async (req, res) => {
     "SELECT COUNT(*) AS count FROM submissions WHERE contest_id = ? AND viewer_hash = ?",
     [contestId, viewerHash]
   );
-  if (Number(countRow.count) >= 3) {
+  if (Number(countRow.count) >= 1) {
     await cleanupFile();
-    return res.status(429).json({ error: "برای هر مسابقه حداکثر ۳ پاسخ میشود ارسال کرد" });
+    return res.status(429).json({ error: "شما قبلاً برای این مسابقه پاسخ ارسال کرده‌اید. اگر لازم است، از بخش «پاسخ‌های من» پاسخ قبلی را حذف کنید و دوباره ارسال کنید." });
   }
 
   if (explanation) {
