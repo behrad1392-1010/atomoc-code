@@ -76,6 +76,211 @@ function deadlineLabel(value) {
   return { text: `${days} روز تا پایان مهلت`, expired: false };
 }
 
+const DEADLINE_PRESETS = [
+  { value: "", label: "بدون مهلت" },
+  { value: "1", label: "۱ روز دیگر" },
+  { value: "3", label: "۳ روز دیگر" },
+  { value: "7", label: "۱ هفته دیگر" },
+  { value: "14", label: "۲ هفته دیگر" },
+  { value: "30", label: "۱ ماه دیگر" },
+  { value: "60", label: "۲ ماه دیگر" },
+  { value: "90", label: "۳ ماه دیگر" },
+  { value: "custom", label: "انتخاب تاریخ دلخواه…" },
+];
+
+function deadlinePresetOptions(selected) {
+  const value = String(selected || "");
+  return DEADLINE_PRESETS.map((preset) => {
+    const isSelected = preset.value === value ? " selected" : "";
+    return `<option value="${preset.value}"${isSelected}>${preset.label}</option>`;
+  }).join("");
+}
+
+/** تبدیل گزینهٔ آمادهٔ مهلت به تاریخ میلادی YYYY-MM-DD */
+function deadlineFromPreset(preset) {
+  if (!preset || preset === "custom") return "";
+  const days = Number(preset);
+  if (!Number.isFinite(days) || days <= 0) return "";
+  const date = new Date();
+  date.setDate(date.getDate() + days);
+  return isoDate(date);
+}
+
+/* -------------------- تبدیل تاریخ شمسی و میلادی -------------------- */
+
+const JALALI_MONTHS = [
+  "فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور",
+  "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند",
+];
+
+const JALALI_FORMATTER = (() => {
+  try {
+    return new Intl.DateTimeFormat("en-US-u-ca-persian", {
+      year: "numeric",
+      month: "numeric",
+      day: "numeric",
+      timeZone: "UTC",
+    });
+  } catch {
+    return null;
+  }
+})();
+
+/** میلادی → شمسی (با استفاده از تقویم فارسی مرورگر) */
+function gregorianToJalali(gy, gm, gd) {
+  const date = new Date(Date.UTC(gy, gm - 1, gd, 12));
+  const fallback = { jy: gy - 621, jm: 1, jd: 1 };
+  if (!JALALI_FORMATTER) return fallback;
+  const parts = JALALI_FORMATTER.formatToParts(date);
+  const get = (type) => Number(parts.find((part) => part.type === type)?.value);
+  const jy = get("year");
+  const jm = get("month");
+  const jd = get("day");
+  if (!jy || !jm || !jd) return fallback;
+  return { jy, jm, jd };
+}
+
+/** شمسی → میلادی (جست‌وجوی دودویی روی تقویم فارسی مرورگر) */
+function jalaliToGregorian(jy, jm, jd) {
+  // سال شمسی حدوداً از اسفند/فروردین شروع می‌شود؛ بازه را کمی بازتر می‌گیریم
+  const startDay = Math.floor(Date.UTC(jy + 621, 1, 1, 12) / 86400000);
+  const endDay = Math.floor(Date.UTC(jy + 622, 3, 1, 12) / 86400000);
+  let lo = startDay;
+  let hi = endDay;
+  while (lo <= hi) {
+    const mid = Math.floor((lo + hi) / 2);
+    const date = new Date(mid * 86400000 + 12 * 3600000);
+    const current = gregorianToJalali(date.getUTCFullYear(), date.getUTCMonth() + 1, date.getUTCDate());
+    const cmp = (current.jy - jy) || (current.jm - jm) || (current.jd - jd);
+    if (cmp === 0) {
+      return { gy: date.getUTCFullYear(), gm: date.getUTCMonth() + 1, gd: date.getUTCDate() };
+    }
+    if (cmp < 0) lo = mid + 1;
+    else hi = mid - 1;
+  }
+  return null;
+}
+
+function jalaliMonthLength(jy, jm) {
+  if (jm <= 6) return 31;
+  if (jm <= 11) return 30;
+  const start = jalaliToGregorian(jy, 12, 1);
+  const next = jalaliToGregorian(jy + 1, 1, 1);
+  if (!start || !next) return 29;
+  const a = Date.UTC(start.gy, start.gm - 1, start.gd);
+  const b = Date.UTC(next.gy, next.gm - 1, next.gd);
+  return Math.round((b - a) / 86400000);
+}
+
+function todayJalali() {
+  const now = new Date();
+  return gregorianToJalali(now.getFullYear(), now.getMonth() + 1, now.getDate());
+}
+
+function isoToJalali(iso) {
+  const [year, month, day] = String(iso || "").split("-").map(Number);
+  if (!year || !month || !day) return null;
+  return gregorianToJalali(year, month, day);
+}
+
+function jalaliToIso(jy, jm, jd) {
+  const g = jalaliToGregorian(jy, jm, jd);
+  if (!g) return "";
+  return isoDate(new Date(g.gy, g.gm - 1, g.gd));
+}
+
+function jalaliYearOptions(selected) {
+  const base = todayJalali().jy;
+  const target = Number(selected) || base;
+  const min = Math.min(base - 2, target);
+  const max = Math.max(base + 8, target);
+  const options = [];
+  for (let year = max; year >= min; year -= 1) {
+    options.push(`<option value="${year}"${year === target ? " selected" : ""}>${year}</option>`);
+  }
+  return options.join("");
+}
+
+function jalaliMonthOptions(selected) {
+  const target = Number(selected) || 1;
+  return JALALI_MONTHS.map((name, index) => {
+    const value = index + 1;
+    return `<option value="${value}"${value === target ? " selected" : ""}>${name}</option>`;
+  }).join("");
+}
+
+function jalaliDayOptions(jy, jm, selected) {
+  const length = jalaliMonthLength(jy, jm);
+  const target = Math.min(Math.max(Number(selected) || 1, 1), length);
+  const options = [];
+  for (let day = 1; day <= length; day += 1) {
+    options.push(`<option value="${day}"${day === target ? " selected" : ""}>${day}</option>`);
+  }
+  return options.join("");
+}
+
+function jalaliGroupHtml(selectedIso) {
+  const j = isoToJalali(selectedIso) || todayJalali();
+  return `
+    <div class="jalali-date" data-jalali data-iso="${escapeHtml(selectedIso || "")}">
+      <div class="jalali-cell">
+        <label>روز</label>
+        <select data-jalali-day>${jalaliDayOptions(j.jy, j.jm, j.jd)}</select>
+      </div>
+      <div class="jalali-cell">
+        <label>ماه</label>
+        <select data-jalali-month>${jalaliMonthOptions(j.jm)}</select>
+      </div>
+      <div class="jalali-cell">
+        <label>سال</label>
+        <select data-jalali-year>${jalaliYearOptions(j.jy)}</select>
+      </div>
+    </div>`;
+}
+
+function initJalaliGroup(group, force = false) {
+  if (!group) return;
+  if (group.dataset.ready === "1" && !force) return;
+  const j = isoToJalali(group.dataset.iso) || todayJalali();
+  const year = $("[data-jalali-year]", group);
+  const month = $("[data-jalali-month]", group);
+  const day = $("[data-jalali-day]", group);
+  if (!year || !month || !day) return;
+  year.innerHTML = jalaliYearOptions(j.jy);
+  month.innerHTML = jalaliMonthOptions(j.jm);
+  day.innerHTML = jalaliDayOptions(j.jy, j.jm, j.jd);
+  group.dataset.ready = "1";
+}
+
+function initAllJalaliGroups(root = document) {
+  $$("[data-jalali]", root).forEach((group) => initJalaliGroup(group));
+}
+
+function refreshJalaliDays(group) {
+  if (!group) return;
+  const year = Number($("[data-jalali-year]", group)?.value);
+  const month = Number($("[data-jalali-month]", group)?.value);
+  const daySelect = $("[data-jalali-day]", group);
+  if (!year || !month || !daySelect) return;
+  const current = Number(daySelect.value);
+  daySelect.innerHTML = jalaliDayOptions(year, month, current);
+}
+
+function readJalaliDate(scope) {
+  const group = $("[data-jalali]", scope);
+  if (!group) return "";
+  const day = Number($("[data-jalali-day]", group)?.value);
+  const month = Number($("[data-jalali-month]", group)?.value);
+  const year = Number($("[data-jalali-year]", group)?.value);
+  if (!day || !month || !year) return "";
+  return jalaliToIso(year, month, day);
+}
+
+function resolveDeadline(scope, presetValue) {
+  if (presetValue === "custom") return readJalaliDate(scope);
+  return deadlineFromPreset(presetValue);
+}
+
 function difficultyClass(value) {
   if (value === "آسان") return "easy";
   if (value === "سخت") return "hard";
@@ -617,7 +822,13 @@ function renderAdminContests() {
               </select>
             </div>
             <div class="field"><label>برچسبها</label><input name="tags" value="${escapeHtml(contest.tags || "")}" /></div>
-            <div class="field"><label>مهلت</label><input type="date" name="deadline" value="${escapeHtml(contest.deadline || "")}" /></div>
+            <div class="field deadline-field">
+              <label>مهلت</label>
+              <select name="deadline_preset" data-deadline-preset>${deadlinePresetOptions(contest.deadline ? "custom" : "")}</select>
+              <div class="deadline-custom" ${contest.deadline ? "" : "hidden"}>
+                ${jalaliGroupHtml(contest.deadline)}
+              </div>
+            </div>
             <div class="field full"><label>توضیحات</label><textarea name="description">${escapeHtml(contest.description || "")}</textarea></div>
             ${contest.files.length ? `
               <div class="field full">
@@ -641,6 +852,8 @@ function renderAdminContests() {
         </form>
       </div>`;
   }).join("");
+
+  initAllJalaliGroups(container);
 }
 
 async function loadSubmissions() {
@@ -981,6 +1194,24 @@ document.addEventListener("click", async (event) => {
   }
 });
 
+document.addEventListener("change", (event) => {
+  const preset = event.target.closest?.("select[data-deadline-preset]");
+  if (preset) {
+    const field = preset.closest(".deadline-field") || preset.closest(".field");
+    const custom = field?.querySelector(".deadline-custom");
+    if (!custom) return;
+    const show = preset.value === "custom";
+    custom.hidden = !show;
+    if (show) initJalaliGroup(custom.querySelector("[data-jalali]"));
+    return;
+  }
+
+  const jalaliSelect = event.target.closest?.("[data-jalali] select");
+  if (jalaliSelect) {
+    refreshJalaliDays(jalaliSelect.closest("[data-jalali]"));
+  }
+});
+
 document.addEventListener("submit", async (event) => {
   const form = event.target;
 
@@ -1021,7 +1252,7 @@ document.addEventListener("submit", async (event) => {
     formData.append("description", $("#contestDescription").value.trim());
     formData.append("difficulty", $("#contestDifficulty").value);
     formData.append("tags", $("#contestTags").value.trim());
-    formData.append("deadline", $("#contestDeadline").value);
+    formData.append("deadline", resolveDeadline(form, $("#contestDeadlinePreset").value));
     formData.append("active", $("#contestActive").checked ? "true" : "false");
     Array.from($("#contestFiles").files).forEach((file) => formData.append("files", file));
 
@@ -1029,6 +1260,8 @@ document.addEventListener("submit", async (event) => {
       await api("/contests", { method: "POST", auth: true, body: formData });
       form.reset();
       $("#contestActive").checked = true;
+      $(".deadline-custom", form).hidden = true;
+      initJalaliGroup($("[data-jalali]", form), true);
       showToast("مسابقه منتشر شد و در صفحه اول قابل مشاهده است.");
       await loadAdminContests();
       await loadContests();
@@ -1080,7 +1313,7 @@ document.addEventListener("submit", async (event) => {
     formData.append("description", $('[name="description"]', form).value.trim());
     formData.append("difficulty", $('[name="difficulty"]', form).value);
     formData.append("tags", $('[name="tags"]', form).value.trim());
-    formData.append("deadline", $('[name="deadline"]', form).value);
+    formData.append("deadline", resolveDeadline(form, $('[name="deadline_preset"]', form).value));
     formData.append("active", $('[name="active"]', form).checked ? "true" : "false");
 
     const removed = $$('[name="remove_files"]:checked', form).map((checkbox) => Number(checkbox.value));
@@ -1139,6 +1372,7 @@ async function restoreAdminSession() {
 }
 
 async function init() {
+  initAllJalaliGroups();
   await boot();
   if (state.token) await restoreAdminSession();
 }
