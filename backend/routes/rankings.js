@@ -31,9 +31,19 @@ function weekRows(weekStart) {
   );
 }
 
-function payload(rows) {
+function metaFor(weekStart) {
+  if (!weekStart) return null;
+  return db.get(
+    "SELECT contest_id, contest_title FROM weekly_ranking_meta WHERE week_start = ?",
+    [weekStart]
+  );
+}
+
+function payload(rows, meta = null) {
   return {
     week_start: rows.length ? rows[0].week_start : null,
+    contest_id: meta?.contest_id ? Number(meta.contest_id) : null,
+    contest_title: meta?.contest_title || "",
     entries: rows.map((row) => ({
       rank: Number(row.rank),
       name: row.name,
@@ -46,7 +56,8 @@ function payload(rows) {
 // GET /api/rankings — آخرین رتبهبندی منتشرشده (عمومی)
 router.get("/", async (req, res) => {
   try {
-    res.json(payload(await latestWeekRows()));
+    const rows = await latestWeekRows();
+    res.json(payload(rows, rows.length ? await metaFor(rows[0].week_start) : null));
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "خطا در دریافت رتبهبندی" });
@@ -60,7 +71,9 @@ router.get("/admin", requireTeacher, async (req, res) => {
     return res.status(400).json({ error: "تاریخ هفته معتبر نیست" });
   }
   try {
-    res.json(payload(await (week ? weekRows(week) : latestWeekRows())));
+    const rows = await (week ? weekRows(week) : latestWeekRows());
+    const metaWeek = rows.length ? rows[0].week_start : week;
+    res.json(payload(rows, metaWeek ? await metaFor(metaWeek) : null));
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "خطا در دریافت رتبهبندی" });
@@ -94,6 +107,15 @@ router.post("/", requireTeacher, async (req, res) => {
     }
   }
 
+  const contestId = Number(req.body.contest_id);
+  let contest = null;
+  if (Number.isInteger(contestId) && contestId > 0) {
+    contest = await db.get("SELECT id, title FROM contests WHERE id = ?", [contestId]);
+    if (!contest) {
+      return res.status(400).json({ error: "مسابقهٔ انتخاب‌شده پیدا نشد" });
+    }
+  }
+
   try {
     const now = new Date().toISOString();
     await transaction(async (tx) => {
@@ -119,8 +141,16 @@ router.post("/", requireTeacher, async (req, res) => {
           await tx.run("DELETE FROM weekly_rankings WHERE id = ?", [existing.id]);
         }
       }
+      await tx.run("DELETE FROM weekly_ranking_meta WHERE week_start = ?", [weekStart]);
+      if (contest) {
+        await tx.run(
+          `INSERT INTO weekly_ranking_meta (week_start, contest_id, contest_title, updated_at)
+           VALUES (?, ?, ?, ?)`,
+          [weekStart, contest.id, contest.title, now]
+        );
+      }
     });
-    res.json({ ok: true, ...payload(await latestWeekRows()) });
+    res.json({ ok: true, ...payload(await weekRows(weekStart), await metaFor(weekStart)) });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "خطا در ذخیره رتبهبندی" });
@@ -130,8 +160,12 @@ router.post("/", requireTeacher, async (req, res) => {
 // DELETE /api/rankings/:week — حذف کامل یک هفته (فقط مدیر)
 router.delete("/:week", requireTeacher, async (req, res) => {
   try {
-    await db.run("DELETE FROM weekly_rankings WHERE week_start = ?", [req.params.week]);
-    res.json({ ok: true, ...payload(await latestWeekRows()) });
+    await transaction(async (tx) => {
+      await tx.run("DELETE FROM weekly_rankings WHERE week_start = ?", [req.params.week]);
+      await tx.run("DELETE FROM weekly_ranking_meta WHERE week_start = ?", [req.params.week]);
+    });
+    const rows = await latestWeekRows();
+    res.json({ ok: true, ...payload(rows, rows.length ? await metaFor(rows[0].week_start) : null) });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "خطا در حذف رتبهبندی" });
