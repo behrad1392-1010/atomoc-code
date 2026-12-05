@@ -40,6 +40,27 @@ function formatSize(bytes) {
   return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 }
 
+// متن توضیحات را به پاراگراف‌های خوانا تبدیل می‌کند؛ خط خالی = پاراگراف جدید.
+function descriptionParagraphs(value) {
+  const text = String(value || "").replace(/\r\n?/g, "\n").trim();
+  if (!text) return "";
+  return text
+    .split(/\n{2,}/)
+    .map((paragraph) => `<p>${escapeHtml(paragraph).replace(/\n/g, "<br>")}</p>`)
+    .join("");
+}
+
+function contestDescriptionBlock(contest) {
+  const text = String(contest.description || "").trim();
+  if (!text) {
+    return '<p class="contest-description empty">برای این مسابقه توضیحات متنی ثبت نشده است، فایل‌های ضمیمه را بررسی کنید.</p>';
+  }
+  const long = text.length > 240 || (text.match(/\n/g) || []).length >= 3;
+  return `
+    <div class="contest-description">${descriptionParagraphs(text)}</div>
+    ${long ? `<button type="button" class="description-more" data-action="open-description" data-id="${contest.id}">📖 مطالعهٔ کامل توضیحات</button>` : ""}`;
+}
+
 function formatDate(value) {
   if (!value) return "—."
   const date = new Date(value);
@@ -289,6 +310,25 @@ function setRankingWeek(weekStart) {
   $("#rankingWeekLabelAdmin").textContent = weekLabel(value);
 }
 
+async function fillRankingContestOptions(selectedId) {
+  let contests = state.adminContests || [];
+  if (!contests.length) {
+    try {
+      const data = await api("/contests", { auth: true });
+      contests = data.contests || [];
+      state.adminContests = contests;
+    } catch {
+      contests = [];
+    }
+  }
+  const select = $("#rankingContest");
+  const selected = String(selectedId || "");
+  select.innerHTML = '<option value="">— بدون مسابقه —</option>' + contests
+    .map((contest) => `<option value="${contest.id}">${escapeHtml(contest.title)}</option>`)
+    .join("");
+  select.value = contests.some((contest) => String(contest.id) === selected) ? selected : "";
+}
+
 function rankingBoardHtml(data) {
   const entries = data?.entries || [];
   if (!entries.length) return "";
@@ -310,12 +350,21 @@ function renderRankingPublic(data) {
   const section = $("#rankingSection");
   const board = $("#rankingBoard");
   const entries = data?.entries || [];
+  const contestLabel = $("#rankingContestLabel");
   if (!entries.length) {
     section.hidden = true;
     board.innerHTML = "";
+    contestLabel.hidden = true;
     return;
   }
   section.hidden = false;
+  if (data.contest_title) {
+    contestLabel.textContent = `🏁 ${data.contest_title}`;
+    contestLabel.hidden = false;
+  } else {
+    contestLabel.hidden = true;
+    contestLabel.textContent = "";
+  }
   $("#rankingWeekLabel").textContent = data.week_start
     ? `هفتهٔ ${weekLabel(data.week_start)}`
     : "رتبهبندی هفتگی";
@@ -323,17 +372,23 @@ function renderRankingPublic(data) {
 }
 
 async function loadRankingPublic() {
-  try {
-    renderRankingPublic(await api("/rankings"));
-  } catch {
-    $("#rankingSection").hidden = true;
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    try {
+      renderRankingPublic(await api("/rankings"));
+      return;
+    } catch {
+      // اگر دیتابیس تازه بیدار شده باشد، کمی بعد دوباره تلاش می‌کنیم
+      if (attempt < 2) await delay(1200 * (attempt + 1));
+    }
   }
+  $("#rankingSection").hidden = true;
 }
 
 function renderRankingAdmin(data) {
   const box = $("#rankingAdminPreview");
   const board = rankingBoardHtml(data);
-  const week = weekLabel($("#rankingWeek").value);
+  const contestNote = data?.contest_title ? ` • ${data.contest_title}` : "";
+  const week = `${weekLabel($("#rankingWeek").value)}${contestNote}`;
   box.innerHTML = `
     <p style="color:var(--dim);font-size:.85rem;margin-bottom:10px">رتبهبندی فعلی: ${escapeHtml(week)}</p>
     ${board
@@ -347,6 +402,7 @@ async function loadRankingForAdmin(week) {
     const query = selected ? `?week=${encodeURIComponent(selected)}` : "";
     const data = await api(`/rankings/admin${query}`, { auth: true });
     setRankingWeek(selected || data.week_start || currentWeekStart());
+    await fillRankingContestOptions(data.contest_id);
     [1, 2, 3].forEach((rank) => {
       const entry = (data.entries || []).find((item) => Number(item.rank) === rank);
       $(`#rank${rank}Name`).value = entry?.name || "";
@@ -379,7 +435,7 @@ function renderPublicContests() {
           <span class="card-deadline ${deadline.expired ? "expired" : ""}">⏳ ${escapeHtml(deadline.text)}</span>
         </div>
         <h3>${escapeHtml(contest.title)}</h3>
-        <p class="contest-description">${escapeHtml(contest.description || "برای این مسابقه توضیحات متنی ثبت نشده است، فایلهای ضمیمه را بررسی کنید.")}</p>
+        ${contestDescriptionBlock(contest)}
         ${tags.length ? `<div class="tag-row">${tags.map((tag) => `<span class="tag">${escapeHtml(tag)}</span>`).join("")}</div>` : ""}
         ${fileListHtml(contest.files)}
         <div class="card-footer">
@@ -394,7 +450,7 @@ function renderPublicContests() {
               <div class="field full">
                 <label for="answer-text-${contest.id}">توضیح پاسخ</label>
                 <textarea id="answer-text-${contest.id}" class="answer-text" minlength="10" maxlength="10000" placeholder="رویکرد خودتان را توضیح دهید..."></textarea>
-                <small>حداقل ۱۰ کاراکتر؛ یا به جای آن فایل پاسخ ارسال کنید.</small>
+                <small>حداقل ۱۰ کاراکتر؛ یا به جای آن فایل پاسخ ارسال کنید. برای هر مسابقه فقط یک پاسخ پذیرفته می‌شود.</small>
               </div>
               <div class="field full">
                 <label for="answer-file-${contest.id}">فایل پاسخ (اختیاری)</label>
@@ -767,6 +823,24 @@ document.addEventListener("click", async (event) => {
     return;
   }
 
+  if (action === "open-description") {
+    const card = button.closest(".contest-card");
+    const contest = state.contests.find((item) => String(item.id) === String(card?.dataset.id));
+    if (!contest) return;
+    $("#descriptionModalTitle").textContent = contest.title;
+    const tags = String(contest.tags || "").split(",").map((tag) => tag.trim()).filter(Boolean);
+    $("#descriptionModalMeta").textContent = [`سطح ${contest.difficulty}`, ...tags].join(" • ");
+    $("#descriptionModalBody").innerHTML = descriptionParagraphs(contest.description)
+      || "<p>برای این مسابقه توضیح متنی ثبت نشده است.</p>";
+    $("#descriptionModal").hidden = false;
+    return;
+  }
+
+  if (action === "close-description") {
+    $("#descriptionModal").hidden = true;
+    return;
+  }
+
   if (action === "admin-login") {
     $("#loginModal").hidden = false;
     $("#loginPin").value = "";
@@ -978,6 +1052,7 @@ document.addEventListener("submit", async (event) => {
         auth: true,
         body: {
           week_start: $("#rankingWeek").value,
+          contest_id: $("#rankingContest").value || null,
           first_name: $("#rank1Name").value.trim(),
           first_note: $("#rank1Note").value.trim(),
           second_name: $("#rank2Name").value.trim(),
@@ -1033,6 +1108,9 @@ document.addEventListener("visibilitychange", () => {
 $("#myAnswersModal").addEventListener("click", (event) => {
   if (event.target.id === "myAnswersModal") $("#myAnswersModal").hidden = true;
 });
+$("#descriptionModal").addEventListener("click", (event) => {
+  if (event.target.id === "descriptionModal") $("#descriptionModal").hidden = true;
+});
 $("#adminLoginBtn").addEventListener("click", () => $("#loginModal").hidden = false);
 $("#adminLogoutBtn").addEventListener("click", exitAdmin);
 $("#loginCancelBtn").addEventListener("click", () => $("#loginModal").hidden = true);
@@ -1040,17 +1118,29 @@ $$(".admin-tabs button").forEach((button) => {
   button.addEventListener("click", () => showTab(button.dataset.tab));
 });
 
-async function init() {
-  await boot();
-  if (state.token) {
+async function restoreAdminSession() {
+  let rejected = false;
+  for (let attempt = 0; attempt < 3; attempt += 1) {
     try {
       await api("/auth/verify", { auth: true });
       enterAdmin();
-    } catch {
-      state.token = "";
-      localStorage.removeItem("atomic_admin_token");
+      return;
+    } catch (err) {
+      rejected = err.status === 401 || err.status === 403;
+      if (rejected) break;
+      // خطای شبکه یا بیدار شدن دیتابیس؛ توکن را پاک نمی‌کنیم و دوباره تلاش می‌کنیم
+      if (attempt < 2) await delay(1500 * (attempt + 1));
     }
   }
+  if (rejected) {
+    state.token = "";
+    localStorage.removeItem("atomic_admin_token");
+  }
+}
+
+async function init() {
+  await boot();
+  if (state.token) await restoreAdminSession();
 }
 
 init();
