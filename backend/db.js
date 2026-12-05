@@ -57,6 +57,14 @@ const SQLITE_SCHEMA = `
     UNIQUE(week_start, rank)
   );
 
+  CREATE TABLE IF NOT EXISTS weekly_ranking_meta (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    week_start    TEXT NOT NULL UNIQUE,
+    contest_id    INTEGER,
+    contest_title TEXT NOT NULL DEFAULT '',
+    updated_at    TEXT NOT NULL
+  );
+
   CREATE INDEX IF NOT EXISTS idx_contests_active ON contests(active);
   CREATE INDEX IF NOT EXISTS idx_submissions_contest ON submissions(contest_id);
   CREATE INDEX IF NOT EXISTS idx_submissions_viewer ON submissions(viewer_hash);
@@ -116,6 +124,14 @@ const POSTGRES_SCHEMA = `
     note       TEXT NOT NULL DEFAULT '',
     created_at TEXT NOT NULL,
     UNIQUE(week_start, rank)
+  );
+
+  CREATE TABLE IF NOT EXISTS weekly_ranking_meta (
+    id            BIGSERIAL PRIMARY KEY,
+    week_start    TEXT NOT NULL UNIQUE,
+    contest_id    BIGINT,
+    contest_title TEXT NOT NULL DEFAULT '',
+    updated_at    TEXT NOT NULL
   );
 
   ALTER TABLE submissions ADD COLUMN IF NOT EXISTS viewer_hash TEXT;
