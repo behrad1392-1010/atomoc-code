@@ -85,8 +85,35 @@
                 <input type="text" id="contestTags" placeholder="python, api, چت بات" />
               </div>
               <div class="field">
-                <label for="contestDeadline">مهلت ارسال</label>
-                <input type="date" id="contestDeadline" />
+                <label for="contestDeadlinePreset">مهلت ارسال</label>
+                <select id="contestDeadlinePreset" data-deadline-preset>
+                  <option value="">بدون مهلت</option>
+                  <option value="1">۱ روز دیگر</option>
+                  <option value="3">۳ روز دیگر</option>
+                  <option value="7">۱ هفته دیگر</option>
+                  <option value="14">۲ هفته دیگر</option>
+                  <option value="30">۱ ماه دیگر</option>
+                  <option value="60">۲ ماه دیگر</option>
+                  <option value="90">۳ ماه دیگر</option>
+                  <option value="custom">انتخاب تاریخ دلخواه…</option>
+                </select>
+                <div class="deadline-custom" hidden>
+                  <div class="jalali-date" data-jalali data-iso="">
+                    <div class="jalali-cell">
+                      <label>روز</label>
+                      <select data-jalali-day></select>
+                    </div>
+                    <div class="jalali-cell">
+                      <label>ماه</label>
+                      <select data-jalali-month></select>
+                    </div>
+                    <div class="jalali-cell">
+                      <label>سال</label>
+                      <select data-jalali-year></select>
+                    </div>
+                  </div>
+                  <small>تاریخ را به شمسی انتخاب کنید؛ خودکار به میلادی تبدیل و ذخیره می‌شود.</small>
+                </div>
               </div>
               <div class="field full">
                 <label for="contestDescription">توضیحات مسابقه (متن)</label>
