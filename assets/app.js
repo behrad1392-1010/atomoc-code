@@ -68,6 +68,7 @@ function formatDate(value) {
 }
 
 function deadlineLabel(value) {
+  value = storedDeadlineToGregorian(value);
   if (!value) return { text: "بدون مهلت مشخص", expired: false };
   const end = new Date(`${value}T23:59:59`);
   const days = Math.ceil((end - new Date()) / 86400000);
@@ -179,8 +180,20 @@ function todayJalali() {
 
 function isoToJalali(iso) {
   const [year, month, day] = String(iso || "").split("-").map(Number);
-  if (!year || !month || !day) return null;
+  if (!year || !month || !day || month > 12 || day > 31) return null;
+  // اگر تاریخ ذخیره‌شده قبلاً شمسی وارد شده باشد (مثل ۱۴۰۵-۰۹-۱۱)، همان را نگه می‌داریم
+  if (year >= 1200 && year <= 1600) return { jy: year, jm: month, jd: day };
   return gregorianToJalali(year, month, day);
+}
+
+/** تاریخ ذخیره‌شده ممکن است میلادی یا (از فرم قدیمی) شمسی باشد */
+function storedDeadlineToGregorian(value) {
+  const text = String(value || "").trim();
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
+  if (!match) return text;
+  const year = Number(match[1]);
+  if (year < 1200 || year > 1600) return text;
+  return jalaliToIso(year, Number(match[2]), Number(match[3])) || text;
 }
 
 function jalaliToIso(jy, jm, jd) {
