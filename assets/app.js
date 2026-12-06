@@ -893,7 +893,10 @@ function renderSubmissions() {
     <div class="submission-item">
       <div class="submission-head">
         <strong>👤 ${escapeHtml(submission.participant_name)}</strong>
-        <span class="badge ${submission.reviewed ? "easy" : "medium"}">${submission.reviewed ? "بررسی شد" : "جدید"}</span>
+        <span class="submission-badges">
+          ${submission.ai_used ? '<span class="badge ai">🤖 هوش مصنوعی</span>' : ""}
+          <span class="badge ${submission.reviewed ? "easy" : "medium"}">${submission.reviewed ? "بررسی شد" : "جدید"}</span>
+        </span>
       </div>
       <p class="submission-ref">مسابقه: ${escapeHtml(submission.contest_title || "—")} — ${escapeHtml(formatDate(submission.created_at))}</p>
       <div class="explanation-box">
@@ -907,6 +910,9 @@ function renderSubmissions() {
           </button>` : ""}
         <button type="button" class="btn btn-ghost btn-small" data-action="review-submission" data-id="${submission.id}" data-reviewed="${submission.reviewed ? "1" : "0"}">
           ${submission.reviewed ? "لغو علامت بررسی" : "علامت بررسی شد"}
+        </button>
+        <button type="button" class="btn btn-ghost btn-small ${submission.ai_used ? "btn-ai-on" : ""}" data-action="toggle-ai" data-id="${submission.id}" data-ai="${submission.ai_used ? "1" : "0"}" title="علامت‌گذاری پاسخی که با کمک هوش مصنوعی نوشته شده است">
+          ${submission.ai_used ? "🤖 استفاده از هوش مصنوعی: بله" : "🤖 استفاده از هوش مصنوعی: خیر"}
         </button>
         <button type="button" class="btn btn-danger-ghost btn-small" data-action="delete-submission" data-id="${submission.id}">حذف پاسخ</button>
       </div>
@@ -1132,6 +1138,20 @@ document.addEventListener("click", async (event) => {
         method: "PATCH",
         auth: true,
         body: { reviewed: button.dataset.reviewed === "1" ? "false" : "true" },
+      });
+      await loadSubmissions();
+    } catch (err) {
+      showToast(err.message, "error");
+    }
+    return;
+  }
+
+  if (action === "toggle-ai") {
+    try {
+      await api(`/submissions/${id}`, {
+        method: "PATCH",
+        auth: true,
+        body: { ai_used: button.dataset.ai !== "1" },
       });
       await loadSubmissions();
     } catch (err) {
