@@ -43,6 +43,7 @@ const SQLITE_SCHEMA = `
     mime            TEXT,
     size            INTEGER,
     reviewed        INTEGER NOT NULL DEFAULT 0,
+    ai_used         INTEGER NOT NULL DEFAULT 0,
     created_at      TEXT NOT NULL,
     viewer_hash     TEXT
   );
@@ -103,6 +104,7 @@ const POSTGRES_SCHEMA = `
     mime            TEXT,
     size            BIGINT,
     reviewed        BOOLEAN NOT NULL DEFAULT FALSE,
+    ai_used         BOOLEAN NOT NULL DEFAULT FALSE,
     created_at      TEXT NOT NULL,
     viewer_hash     TEXT
   );
@@ -135,6 +137,7 @@ const POSTGRES_SCHEMA = `
   );
 
   ALTER TABLE submissions ADD COLUMN IF NOT EXISTS viewer_hash TEXT;
+  ALTER TABLE submissions ADD COLUMN IF NOT EXISTS ai_used BOOLEAN NOT NULL DEFAULT FALSE;
   CREATE INDEX IF NOT EXISTS idx_contests_active ON contests(active);
   CREATE INDEX IF NOT EXISTS idx_submissions_contest ON submissions(contest_id);
   CREATE INDEX IF NOT EXISTS idx_submissions_viewer ON submissions(viewer_hash);
@@ -200,6 +203,12 @@ async function initDb() {
     fs.mkdirSync(dataDir, { recursive: true });
     sqliteDb = new (require("node:sqlite").DatabaseSync)(path.join(dataDir, "contests.sqlite"));
     sqliteDb.exec(SQLITE_SCHEMA);
+    // مهاجرت دیتابیس‌های قدیمی SQLite که ستون ai_used را ندارند
+    try {
+      sqliteDb.exec("ALTER TABLE submissions ADD COLUMN ai_used INTEGER NOT NULL DEFAULT 0");
+    } catch (err) {
+      if (!/duplicate column/i.test(String(err.message))) throw err;
+    }
     return;
   }
 
