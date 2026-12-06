@@ -200,7 +200,7 @@ router.get("/", requireTeacher, async (req, res) => {
   try {
     const rows = await db.all(
       `SELECT s.id, s.contest_id, s.participant_name, s.explanation, s.original_name,
-              s.stored_name, s.mime, s.size, s.reviewed, s.created_at, c.title AS contest_title
+              s.stored_name, s.mime, s.size, s.reviewed, s.ai_used, s.created_at, c.title AS contest_title
        FROM submissions s JOIN contests c ON c.id = s.contest_id
        ORDER BY s.created_at DESC`
     );
@@ -208,6 +208,7 @@ router.get("/", requireTeacher, async (req, res) => {
     const submissions = rows.map((row) => ({
       ...row,
       reviewed: Boolean(row.reviewed),
+      ai_used: Boolean(row.ai_used),
       has_file: Boolean(row.stored_name),
       file_url: row.stored_name ? `/api/submissions/${row.id}/file` : null,
     }));
@@ -262,15 +263,37 @@ router.delete("/:id/mine", async (req, res) => {
   }
 });
 
-// PATCH /api/submissions/:id — علامت «بررسی شد» (فقط معلم)
+// PATCH /api/submissions/:id — علامت «بررسی شد» و «استفاده از هوش مصنوعی» (فقط معلم)
 router.patch("/:id", requireTeacher, async (req, res) => {
   const id = Number(req.params.id);
-  const existing = await db.get("SELECT id FROM submissions WHERE id = ?", [id]);
+  const existing = await db.get("SELECT reviewed, ai_used FROM submissions WHERE id = ?", [id]);
   if (!existing) return res.status(404).json({ error: "پاسخ پیدا نشد" });
 
-  const reviewed = ["1", "true", "on", "yes"].includes(String(req.body.reviewed).toLowerCase());
-  await db.run("UPDATE submissions SET reviewed = ? WHERE id = ?", [reviewed, id]);
-  res.json({ ok: true, reviewed });
+  const toBool = (value) => ["1", "true", "on", "yes"].includes(String(value).toLowerCase());
+  const updates = [];
+  const params = [];
+
+  if (req.body.reviewed !== undefined) {
+    updates.push("reviewed = ?");
+    params.push(toBool(req.body.reviewed));
+  }
+  if (req.body.ai_used !== undefined) {
+    updates.push("ai_used = ?");
+    params.push(toBool(req.body.ai_used));
+  }
+  if (!updates.length) {
+    return res.status(400).json({ error: "هیچ تغییری برای ذخیره ارسال نشده است" });
+  }
+
+  params.push(id);
+  await db.run(`UPDATE submissions SET ${updates.join(", ")} WHERE id = ?`, params);
+
+  const updated = await db.get("SELECT reviewed, ai_used FROM submissions WHERE id = ?", [id]);
+  res.json({
+    ok: true,
+    reviewed: Boolean(updated.reviewed),
+    ai_used: Boolean(updated.ai_used),
+  });
 });
 
 // DELETE /api/submissions/:id — حذف پاسخ (فقط معلم)
