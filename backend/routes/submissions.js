@@ -143,7 +143,7 @@ router.post("/mine", async (req, res) => {
 
   try {
     const rows = await db.all(
-      `SELECT s.id, s.contest_id, s.participant_name, s.explanation, s.reviewed,
+      `SELECT s.id, s.contest_id, s.participant_name, s.explanation, s.reviewed, s.ai_used,
               s.created_at, s.original_name, s.stored_name, c.title AS contest_title
        FROM submissions s JOIN contests c ON c.id = s.contest_id
        WHERE s.viewer_hash = ?
@@ -159,6 +159,7 @@ router.post("/mine", async (req, res) => {
         participant_name: row.participant_name,
         explanation: row.explanation,
         reviewed: Boolean(row.reviewed),
+        ai_used: Boolean(row.ai_used),
         has_file: Boolean(row.stored_name),
         file_name: row.original_name,
         created_at: row.created_at,
