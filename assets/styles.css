@@ -205,6 +205,14 @@ body::before {
 .btn-block {
   width: 100%;
 }
+.btn-ai {
+  border-color: rgba(231, 76, 60, 0.55);
+  color: #ff8f80;
+}
+.btn-ai:hover {
+  border-color: #ff8f80;
+  color: #ffb3a9;
+}
 .btn-ai-on {
   background: rgba(231, 76, 60, 0.9);
   border-color: var(--red);
