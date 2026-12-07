@@ -966,8 +966,11 @@ async function openMyAnswers() {
       <div class="my-answer-item">
         <div class="submission-head">
           <strong>${escapeHtml(answer.contest_title || "مسابقه")}</strong>
-          <span class="badge ${answer.reviewed ? "easy" : "medium"}">
-            ${answer.reviewed ? "✓ بررسی شد" : "⏳ در انتظار بررسی"}
+          <span class="submission-badges">
+            <span class="badge ${answer.ai_used ? "ai" : "inactive"}">${answer.ai_used ? "🤖 هوش مصنوعی: بله" : "🤖 هوش مصنوعی: خیر"}</span>
+            <span class="badge ${answer.reviewed ? "easy" : "medium"}">
+              ${answer.reviewed ? "✓ بررسی شد" : "⏳ در انتظار بررسی"}
+            </span>
           </span>
         </div>
         <p class="my-answer-meta">${escapeHtml(formatDate(answer.created_at))} — ${escapeHtml(answer.participant_name)}</p>
