@@ -205,6 +205,16 @@ body::before {
 .btn-block {
   width: 100%;
 }
+.btn-ai-on {
+  background: rgba(231, 76, 60, 0.9);
+  border-color: var(--red);
+  color: #fff;
+}
+.btn-ai-on:hover {
+  background: rgba(231, 76, 60, 1);
+  border-color: #ff8f80;
+  color: #fff;
+}
 
 /* ---------------- Section heading / empty state ---------------- */
 .section-heading {
@@ -309,6 +319,10 @@ body::before {
 .badge.inactive {
   color: var(--dim);
   background: rgba(139, 150, 165, 0.14);
+}
+.badge.ai {
+  color: #ff8f80;
+  background: rgba(231, 76, 60, 0.16);
 }
 
 .card-deadline {
@@ -671,6 +685,12 @@ input[type="file"] {
 .submission-head strong {
   font-size: 0.98rem;
   font-weight: 500;
+}
+.submission-badges {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
 }
 .submission-ref {
   font-size: 0.78rem;
