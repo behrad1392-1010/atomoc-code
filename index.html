@@ -48,6 +48,15 @@
         </div>
       </section>
 
+      <!-- اعلامیه‌ها -->
+      <section class="announcements-section" id="announcementsSection" hidden>
+        <div class="section-heading">
+          <h2>📢 اعلامیه‌ها</h2>
+          <p id="announcementsCount">آخرین خبرها و اطلاعیه‌ها</p>
+        </div>
+        <div class="announcements-list" id="announcementsList"></div>
+      </section>
+
       <!-- پنل مدیریت: فقط بعد از وارد کردن کد نمایش داده میشود -->
       <section class="admin-section" id="adminSection" hidden>
         <div class="admin-topbar">
@@ -63,6 +72,7 @@
           <button type="button" data-tab="list">مسابقات من</button>
           <button type="button" data-tab="submissions">پاسخها <span class="badge-count" id="submissionBadge">0</span></button>
           <button type="button" data-tab="ranking">🏆 رتبهبندی هفتگی</button>
+          <button type="button" data-tab="announcements">📢 اعلامیه‌ها</button>
         </div>
 
         <div class="tab-panel" id="tab-create">
@@ -200,6 +210,32 @@
             </div>
           </form>
           <div class="ranking-admin-preview" id="rankingAdminPreview"></div>
+        </div>
+
+                <div class="tab-panel" id="tab-announcements" hidden>
+          <form id="announcementForm" class="form-card" autocomplete="off">
+            <input type="hidden" id="announcementId" />
+            <div class="form-grid">
+              <div class="field full">
+                <label for="announcementTitle">عنوان اعلامیه (اختیاری)</label>
+                <input type="text" id="announcementTitle" maxlength="120" placeholder="مثلاً: مهلت مسابقه تمدید شد" />
+              </div>
+              <div class="field full">
+                <label for="announcementBody">متن اعلامیه *</label>
+                <textarea id="announcementBody" rows="4" maxlength="5000" placeholder="متن اعلامیه را بنویسید..." required></textarea>
+              </div>
+              <div class="field full checkbox-field">
+                <input type="checkbox" id="announcementActive" checked />
+                <label for="announcementActive">اعلامیه منتشر شود (برای همه نمایش داده شود)</label>
+              </div>
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary" id="announcementSubmitBtn">انتشار اعلامیه</button>
+              <button type="button" class="btn btn-ghost" id="announcementCancelEditBtn" hidden>انصراف از ویرایش</button>
+            </div>
+            <p class="form-message" id="announcementFormMessage" aria-live="polite"></p>
+          </form>
+          <div id="adminAnnouncementsList"></div>
         </div>
       </section>
 
