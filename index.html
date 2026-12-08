@@ -3,40 +3,97 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>مسابقات فعال | مدرسه انرژی اتمی</title>
+    <title>انجمن برنامه‌نویسی | مدرسه انرژی اتمی بندرعباس</title>
     <link rel="stylesheet" href="./assets/styles.css" />
   </head>
-  <body>
-    <div class="page-shell">
-      <!-- معرفی سایت (هدر جداگانه حذف شده است) -->
-      <section class="hero">
-        <span class="hero-badge">⚛️ مدرسه انرژی اتمی</span>
-        <h1>مسابقات فعال <span>کدنویسی</span></h1>
-        <p>
-          هر مسابقه شامل توضیح، فایلهای مورد نیاز و مهلت ارسال است. پاسخ خودتان را
-          به صورت متن یا فایل همراه با نامتان بفرستید؛ پاسخ شما همینجا ثبت میشود و
-          مدیر میتواند آن را بررسی کند.
-        </p>
-        <div class="hero-actions">
-          <button type="button" class="btn btn-ghost" id="refreshBtn">🔄 بروزرسانی مسابقات</button>
-          <button type="button" class="btn btn-ghost" id="myAnswersBtn">📋 پاسخهای من</button>
+  <body id="top">
+    <!-- هدر داشبوردی سایت -->
+    <header class="site-header">
+      <div class="header-inner">
+        <a class="brand" href="#top" aria-label="صفحه اصلی مسابقات">
+          <span class="brand-icon">⚛️</span>
+          <span class="brand-text">
+            <strong>انجمن برنامه‌نویسی</strong>
+            <small>مدرسه انرژی اتمی بندرعباس</small>
+          </span>
+        </a>
+        <nav class="header-nav" aria-label="منوی اصلی">
+          <div class="nav-dropdown">
+            <button type="button" class="nav-trigger" data-dropdown="explore" aria-expanded="false">
+              🧭 بخش‌ها <span class="nav-caret">▾</span>
+            </button>
+            <div class="nav-menu" id="menu-explore" hidden>
+              <a href="#floatingBoard">📊 داشبورد و اعلامیه‌ها</a>
+              <a href="#publicSection">🎯 مسابقات فعال</a>
+              <a href="#rankingSection">🏆 رتبه‌بندی هفتگی</a>
+              <a href="#aboutSection">ℹ️ دربارهٔ انجمن</a>
+              <a href="#guideSection">📚 راهنمای شرکت</a>
+            </div>
+          </div>
+          <div class="nav-dropdown">
+            <button type="button" class="nav-trigger" data-dropdown="dashboard" aria-expanded="false">
+              📊 داشبورد <span class="nav-caret">▾</span>
+            </button>
+            <div class="nav-menu" id="menu-dashboard" hidden>
+              <button type="button" id="refreshBtn">🔄 بروزرسانی مسابقات</button>
+              <button type="button" id="myAnswersBtn">📋 پاسخ‌های من</button>
+              <button type="button" id="headerLoginBtn">🔐 ورود مدیر</button>
+            </div>
+          </div>
           <span class="live-indicator"><i></i> آنلاین</span>
-        </div>
+        </nav>
+      </div>
+    </header>
+
+    <div class="page-shell">
+      <!-- معرفی سایت -->
+      <section class="hero">
+        <span class="hero-badge">⚛️ انجمن برنامه‌نویسی انرژی اتمی بندرعباس</span>
+        <h1>اینجا ایده‌ها به <span>کد</span> تبدیل می‌شوند</h1>
+        <p>
+          به دنیای خلاقیت، فناوری و کدنویسی خوش آمدید! انجمن برنامه‌نویسی انرژی اتمی
+          بندرعباس مجموعه‌ای دانش‌آموزی است که برای گسترش فرهنگ برنامه‌نویسی، تقویت
+          مهارت‌های فنی و پرورش استعدادهای علاقه‌مند به فناوری تلاش می‌کند. در این
+          صفحه می‌توانید مسابقات فعال، رتبه‌بندی هفتگی و تازه‌ترین اعلامیه‌های انجمن را
+          ببینید.
+        </p>
       </section>
 
-      <!-- رتبهبندی هفتگی — فقط وقتی مدیر منتشر کرده باشد نشان داده میشود -->
-      <section class="ranking-section" id="rankingSection" hidden>
-        <div class="section-heading">
-          <h2>🏆 رتبهبندی هفتگی</h2>
-          <div class="ranking-meta">
-            <p id="rankingWeekLabel">—</p>
-            <p class="ranking-contest-label" id="rankingContestLabel" hidden></p>
+      <!-- داشبورد شناور: آمار زنده و اعلامیه‌های فعال -->
+      <section class="floating-board" id="floatingBoard" aria-label="داشبورد مسابقات">
+        <div class="board-stats">
+          <div class="stat-tile">
+            <span class="stat-icon">🎯</span>
+            <div class="stat-body">
+              <strong id="statActiveContests">۰</strong>
+              <span>مسابقهٔ فعال</span>
+            </div>
+          </div>
+          <div class="stat-tile stat-tile-highlight">
+            <span class="stat-icon">👥</span>
+            <div class="stat-body">
+              <strong id="statParticipants">۰</strong>
+              <span>شرکت‌کننده</span>
+            </div>
+          </div>
+          <div class="stat-tile">
+            <span class="stat-icon">🏆</span>
+            <div class="stat-body">
+              <strong id="statWeek">—</strong>
+              <span>هفتهٔ رتبه‌بندی</span>
+            </div>
           </div>
         </div>
-        <div class="ranking-board" id="rankingBoard"></div>
+
+        <section class="board-announcements" id="announcementsSection" hidden>
+          <div class="board-announcements-head">
+            <h3>📢 اعلامیه‌های فعال</h3>
+            <span id="announcementsCount">آخرین خبر‌ها و اطلاعیه‌ها</span>
+          </div>
+          <div class="announcements-list" id="announcementsList"></div>
+        </section>
       </section>
 
-      <!-- نمای عمومی: مسابقات -->
       <section id="publicSection">
         <div class="section-heading">
           <h2>مسابقات در حال برگزاری</h2>
@@ -48,16 +105,133 @@
         </div>
       </section>
 
-      <!-- اعلامیه‌ها -->
-      <section class="announcements-section" id="announcementsSection" hidden>
+      <!-- رتبه‌بندی هفتگی: بعد از مسابقات فعال -->
+      <section class="ranking-section" id="rankingSection" hidden>
         <div class="section-heading">
-          <h2>📢 اعلامیه‌ها</h2>
-          <p id="announcementsCount">آخرین خبرها و اطلاعیه‌ها</p>
+          <h2>🏆 رتبهبندی هفتگی</h2>
+          <div class="ranking-meta">
+            <p id="rankingWeekLabel">—</p>
+            <p class="ranking-contest-label" id="rankingContestLabel" hidden></p>
+          </div>
         </div>
-        <div class="announcements-list" id="announcementsList"></div>
+        <div class="ranking-board" id="rankingBoard"></div>
       </section>
 
-      <!-- پنل مدیریت: فقط بعد از وارد کردن کد نمایش داده میشود -->
+
+      <!-- دربارهٔ انجمن -->
+      <section class="about-section" id="aboutSection">
+        <div class="section-heading">
+          <h2>ℹ️ دربارهٔ انجمن</h2>
+          <p>درباره انجمن برنامه‌نویسی انرژی اتمی بندرعباس</p>
+        </div>
+        <div class="about-card">
+          <div class="about-main">
+            <p class="about-lead">به دنیای خلاقیت، فناوری و کدنویسی خوش آمدید! 🚀</p>
+            <p>
+              انجمن برنامه‌نویسی انرژی اتمی بندرعباس، مجموعه‌ای دانش‌آموزی با هدف
+              گسترش فرهنگ برنامه‌نویسی، تقویت مهارت‌های فنی و پرورش استعدادهای
+              علاقه‌مند به فناوری است.
+            </p>
+            <p>
+              ما باور داریم که برنامه‌نویسی فقط نوشتن چند خط کد نیست؛ بلکه راهی برای
+              تبدیل ایده‌ها به واقعیت و ساختن آینده‌ای هوشمندتر است.
+            </p>
+
+            <h3 class="about-subtitle">💻 زمینه‌های فعالیت انجمن</h3>
+            <ul class="about-list">
+              <li>آموزش زبان‌های برنامه‌نویسی مانند Python، HTML، CSS و JavaScript</li>
+              <li>طراحی و توسعه وب‌سایت</li>
+              <li>برگزاری مسابقات برنامه‌نویسی و چالش‌های کدنویسی</li>
+              <li>آموزش الگوریتم و تقویت تفکر منطقی</li>
+              <li>آشنایی با هوش مصنوعی و فناوری‌های نوین</li>
+              <li>اجرای پروژه‌های عملی و گروهی</li>
+              <li>شناسایی و حمایت از استعدادهای برنامه‌نویسی</li>
+            </ul>
+
+            <div class="about-goal">
+              <span>🎯</span>
+              <div>
+                <h3>هدف ما</h3>
+                <p>
+                  ساختن نسلی خلاق، توانمند و آینده‌ساز که به‌جای استفادهٔ صرف از
+                  فناوری، توانایی ساختن و توسعهٔ آن را داشته باشد.
+                </p>
+              </div>
+            </div>
+
+            <p class="about-slogan">اینجا ایده‌ها به کد تبدیل می‌شوند و کدها آینده را می‌سازند!</p>
+          </div>
+
+          <aside class="about-side">
+            <div class="about-panel">
+              <h3>👨‍🏫 معلم راهنما</h3>
+              <p>
+                با سپاس و قدردانی از آقای آرمان‌پور، معلم راهنمای انجمن، که با
+                راهنمایی‌ها و حمایت‌های ارزشمند خود مسیر یادگیری و پیشرفت را برای
+                اعضای انجمن هموار می‌کنند.
+              </p>
+              <p>
+                همچنین از آقای دهقانیان، مدیر محترم مدرسه انرژی اتمی بندرعباس، به پاس
+                حمایت و فراهم‌کردن فرصت فعالیت‌های علمی و آموزشی برای دانش‌آموزان
+                صمیمانه تشکر می‌کنیم.
+              </p>
+            </div>
+
+            <div class="about-panel">
+              <h3>👥 اعضای اصلی انجمن</h3>
+              <ul class="about-members">
+                <li><span>س</span> سعید اعرابیان</li>
+                <li><span>ب</span> بهراد طالبی</li>
+                <li><span>ا</span> امیرحسین جلیلیان</li>
+              </ul>
+            </div>
+
+            <div class="about-panel about-contact">
+              <h3>🌐 راه‌های ارتباطی</h3>
+              <p>آیدی انجمن: <a href="https://ble.ir/codeatomi" target="_blank" rel="noopener">@codeatomi</a></p>
+              <p>
+                کانال انجمن در پیام‌رسان بله:
+                <a href="https://ble.ir/codeatomi" target="_blank" rel="noopener">مشاهدهٔ کانال انجمن</a>
+              </p>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- راهنمای شرکت در مسابقات -->
+      <section class="guide-section" id="guideSection">
+        <div class="section-heading">
+          <h2>📚 راهنمای شرکت در مسابقات</h2>
+          <p>در چهار قدم ساده پاسخ خودت را ثبت کن</p>
+        </div>
+        <div class="guide-grid">
+          <article class="guide-card">
+            <span class="guide-step">۱</span>
+            <h3>مسابقه را انتخاب کن</h3>
+            <p>از بین مسابقات فعال، موضوع، سطح دشواری و مهلت ارسال مورد نظرت را بررسی کن.</p>
+          </article>
+          <article class="guide-card">
+            <span class="guide-step">۲</span>
+            <h3>توضیحات را کامل بخوان</h3>
+            <p>با دکمهٔ «مطالعهٔ کامل توضیحات» متن مسابقه را بخوان و فایل‌های ضمیمه را دانلود کن.</p>
+          </article>
+          <article class="guide-card">
+            <span class="guide-step">۳</span>
+            <h3>پاسخ را آماده کن</h3>
+            <p>توضیح پاسخ خودت را بنویس یا فایل پاسخ (کد، عکس، pdf یا zip) را آماده کن.</p>
+          </article>
+          <article class="guide-card">
+            <span class="guide-step">۴</span>
+            <h3>پاسخ را بفرست</h3>
+            <p>نام و نام خانوادگی‌ات را وارد کن و پاسخ را ارسال کن؛ وضعیت بررسی را از «پاسخ‌های من» ببین.</p>
+          </article>
+        </div>
+        <div class="guide-note">
+          <span>💡</span>
+          <p>برای هر مسابقه فقط یک پاسخ پذیرفته می‌شود. اگر می‌خواهی پاسخ را اصلاح کنی، ابتدا پاسخ قبلی را از «پاسخ‌های من» حذف کن. استفاده از هوش مصنوعی در پاسخ‌ها باید در پنل مدیریت علامت‌گذاری شود.</p>
+        </div>
+      </section>
+
       <section class="admin-section" id="adminSection" hidden>
         <div class="admin-topbar">
           <div>
