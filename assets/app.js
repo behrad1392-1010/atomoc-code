@@ -2,6 +2,8 @@
 const state = {
   token: localStorage.getItem("atomic_admin_token") || "",
   contests: [],
+  contestStats: { participants: 0 },
+  ranking: null,
   adminContests: [],
   submissions: [],
   announcements: [],
@@ -679,14 +681,19 @@ function renderRankingPublic(data) {
 async function loadRankingPublic() {
   for (let attempt = 0; attempt < 3; attempt += 1) {
     try {
-      renderRankingPublic(await api("/rankings"));
+      const data = await api("/rankings");
+      state.ranking = data;
+      renderRankingPublic(data);
+      updateDashboardStats();
       return;
     } catch {
       // اگر دیتابیس تازه بیدار شده باشد، کمی بعد دوباره تلاش می‌کنیم
       if (attempt < 2) await delay(1200 * (attempt + 1));
     }
   }
+  state.ranking = null;
   $("#rankingSection").hidden = true;
+  updateDashboardStats();
 }
 
 function renderRankingAdmin(data) {
@@ -719,10 +726,29 @@ async function loadRankingForAdmin(week) {
   }
 }
 
+function updateDashboardStats() {
+  const contests = state.contests || [];
+  const fallback = contests.reduce((sum, contest) => sum + Number(contest.participants_count || 0), 0);
+  const stats = state.contestStats || {};
+  const participants = Number.isFinite(Number(stats.participants)) ? Number(stats.participants) : fallback;
+  const faNumber = (value) => Number(value || 0).toLocaleString("fa-IR");
+  const active = $("#statActiveContests");
+  if (active) active.textContent = faNumber(contests.length);
+  const people = $("#statParticipants");
+  if (people) people.textContent = faNumber(participants);
+  const week = $("#statWeek");
+  if (week) {
+    week.textContent = state.ranking && state.ranking.week_start
+      ? formatDate(state.ranking.week_start)
+      : "—";
+  }
+}
+
 function renderPublicContests() {
   const grid = $("#contestsGrid");
   const contests = state.contests;
 
+  updateDashboardStats();
   $("#contestCount").textContent = `${contests.length} مسابقه فعال`;
 
   if (!contests.length) {
@@ -733,11 +759,15 @@ function renderPublicContests() {
   grid.innerHTML = contests.map((contest) => {
     const deadline = deadlineLabel(contest.deadline);
     const tags = String(contest.tags || "").split(",").map((tag) => tag.trim()).filter(Boolean);
+    const participants = Number(contest.participants_count || 0);
     return `
       <article class="contest-card" data-id="${contest.id}">
         <div class="card-top">
           <span class="badge ${difficultyClass(contest.difficulty)}">${escapeHtml(contest.difficulty)}</span>
-          <span class="card-deadline ${deadline.expired ? "expired" : ""}">⏳ ${escapeHtml(deadline.text)}</span>
+          <div class="card-top-meta">
+            <span class="card-deadline ${deadline.expired ? "expired" : ""}">⏳ ${escapeHtml(deadline.text)}</span>
+            <span class="card-participants">👥 ${participants.toLocaleString("fa-IR")} شرکت‌کننده</span>
+          </div>
         </div>
         <h3>${escapeHtml(contest.title)}</h3>
         ${contestDescriptionBlock(contest)}
@@ -779,6 +809,7 @@ async function loadContests(showLoading = false) {
   try {
     const data = await api("/contests");
     state.contests = data.contests || [];
+    state.contestStats = data.stats || { participants: 0 };
     renderPublicContests();
   } catch (err) {
     renderEmpty("فعلاً نمی‌توانیم مسابقات را نمایش دهیم", "اتصال برقرار نشد. چند لحظه بعد دوباره تلاش کنید.");
@@ -1536,6 +1567,38 @@ document.addEventListener("submit", async (event) => {
   }
 });
 
+/* header dropdown menus */
+function closeHeaderMenus(exceptMenu) {
+  $$(".nav-trigger").forEach((trigger) => {
+    const menu = document.getElementById(`menu-${trigger.dataset.dropdown}`);
+    if (!menu || menu === exceptMenu) return;
+    menu.hidden = true;
+    trigger.setAttribute("aria-expanded", "false");
+  });
+}
+
+$$(".nav-trigger").forEach((trigger) => {
+  const menu = document.getElementById(`menu-${trigger.dataset.dropdown}`);
+  if (!menu) return;
+  trigger.addEventListener("click", (event) => {
+    event.stopPropagation();
+    const willOpen = menu.hidden;
+    closeHeaderMenus();
+    menu.hidden = !willOpen;
+    trigger.setAttribute("aria-expanded", String(willOpen));
+  });
+});
+
+document.addEventListener("click", (event) => {
+  if (!event.target.closest(".nav-dropdown")) closeHeaderMenus();
+});
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") closeHeaderMenus();
+});
+$$(".nav-menu a, .nav-menu button").forEach((item) => {
+  item.addEventListener("click", () => closeHeaderMenus());
+});
+
 $("#refreshBtn").addEventListener("click", () => boot());
 $("#myAnswersBtn").addEventListener("click", openMyAnswers);
 document.addEventListener("visibilitychange", () => {
@@ -1548,6 +1611,8 @@ $("#descriptionModal").addEventListener("click", (event) => {
   if (event.target.id === "descriptionModal") $("#descriptionModal").hidden = true;
 });
 $("#adminLoginBtn").addEventListener("click", () => $("#loginModal").hidden = false);
+const headerLoginBtn = document.getElementById("headerLoginBtn");
+if (headerLoginBtn) headerLoginBtn.addEventListener("click", () => { $("#loginModal").hidden = false; });
 $("#adminLogoutBtn").addEventListener("click", exitAdmin);
 $("#loginCancelBtn").addEventListener("click", () => $("#loginModal").hidden = true);
 const annCancel = document.getElementById("announcementCancelEditBtn");
