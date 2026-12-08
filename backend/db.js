@@ -66,10 +66,19 @@ const SQLITE_SCHEMA = `
     updated_at    TEXT NOT NULL
   );
 
+  CREATE TABLE IF NOT EXISTS announcements (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    title      TEXT NOT NULL DEFAULT '',
+    body       TEXT NOT NULL,
+    active     INTEGER NOT NULL DEFAULT 1,
+    created_at TEXT NOT NULL
+  );
+
   CREATE INDEX IF NOT EXISTS idx_contests_active ON contests(active);
   CREATE INDEX IF NOT EXISTS idx_submissions_contest ON submissions(contest_id);
   CREATE INDEX IF NOT EXISTS idx_submissions_viewer ON submissions(viewer_hash);
   CREATE INDEX IF NOT EXISTS idx_weekly_rankings_week ON weekly_rankings(week_start);
+  CREATE INDEX IF NOT EXISTS idx_announcements_active ON announcements(active);
 `;
 
 const POSTGRES_SCHEMA = `
@@ -136,12 +145,21 @@ const POSTGRES_SCHEMA = `
     updated_at    TEXT NOT NULL
   );
 
+  CREATE TABLE IF NOT EXISTS announcements (
+    id         BIGSERIAL PRIMARY KEY,
+    title      TEXT NOT NULL DEFAULT '',
+    body       TEXT NOT NULL,
+    active     BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at TEXT NOT NULL
+  );
+
   ALTER TABLE submissions ADD COLUMN IF NOT EXISTS viewer_hash TEXT;
   ALTER TABLE submissions ADD COLUMN IF NOT EXISTS ai_used BOOLEAN NOT NULL DEFAULT FALSE;
   CREATE INDEX IF NOT EXISTS idx_contests_active ON contests(active);
   CREATE INDEX IF NOT EXISTS idx_submissions_contest ON submissions(contest_id);
   CREATE INDEX IF NOT EXISTS idx_submissions_viewer ON submissions(viewer_hash);
   CREATE INDEX IF NOT EXISTS idx_weekly_rankings_week ON weekly_rankings(week_start);
+  CREATE INDEX IF NOT EXISTS idx_announcements_active ON announcements(active);
 `;
 
 function toPg(sql) {
