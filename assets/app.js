@@ -4,6 +4,7 @@ const state = {
   contests: [],
   adminContests: [],
   submissions: [],
+  announcements: [],
   toastTimer: null,
 };
 
@@ -432,6 +433,7 @@ async function boot() {
     loaded = true;
     await loadContests(false);
     await loadRankingPublic();
+    await loadAnnouncementsPublic();
   })();
 
   bootTimer = setInterval(() => {
@@ -562,6 +564,91 @@ function rankingBoardHtml(data) {
         ${entry.note ? `<span class="rank-note">${escapeHtml(entry.note)}</span>` : ""}
       </div>`;
   }).join("");
+}
+
+/* ------------------------- اعلامیه‌ها ------------------------- */
+
+function renderAnnouncementsPublic() {
+  const section = $("#announcementsSection");
+  const list = $("#announcementsList");
+  const items = (state.announcements || []).filter((item) => item.active);
+  if (!items.length) {
+    section.hidden = true;
+    list.innerHTML = "";
+    return;
+  }
+  section.hidden = false;
+  $("#announcementsCount").textContent = items.length + " اعلامیه";
+  list.innerHTML = items.map((item) => `
+    <article class="announcement-card">
+      <div class="announcement-head">
+        <div class="announcement-title-row">
+          <span class="announcement-icon">📢</span>
+          <h3>${escapeHtml(item.title || "اعلامیه")}</h3>
+        </div>
+        <span class="announcement-date">${escapeHtml(formatDate(item.created_at))}</span>
+      </div>
+      <div class="announcement-body">${escapeHtml(item.body || "")}</div>
+    </article>`).join("");
+}
+
+async function loadAnnouncementsPublic() {
+  try {
+    const data = await api("/announcements");
+    state.announcements = data.announcements || [];
+    renderAnnouncementsPublic();
+  } catch {
+    // اگر اعلامیه‌ها لود نشوند، بقیهٔ سایت نباید خراب شود
+    $("#announcementsSection").hidden = true;
+  }
+}
+
+function resetAnnouncementForm() {
+  $("#announcementForm").reset();
+  $("#announcementId").value = "";
+  $("#announcementActive").checked = true;
+  $("#announcementSubmitBtn").textContent = "انتشار اعلامیه";
+  $("#announcementCancelEditBtn").hidden = true;
+  const msg = $("#announcementFormMessage");
+  msg.textContent = "";
+  msg.className = "form-message";
+}
+
+function renderAdminAnnouncements() {
+  const container = $("#adminAnnouncementsList");
+  const items = state.announcements || [];
+  if (!items.length) {
+    container.innerHTML = '<div class="empty-state"><h3>هنوز اعلامیه‌ای ثبت نشده است</h3><p>اولین اعلامیه را از فرم بالا منتشر کنید.</p></div>';
+    return;
+  }
+  container.innerHTML = items.map((item) => `
+    <div class="admin-item announcement-admin-item">
+      <div class="admin-item-head">
+        <h4>${escapeHtml(item.title || "بدون عنوان")}</h4>
+        <span class="badge ${item.active ? "easy" : "inactive"}">${item.active ? "منتشرشده" : "پنهان"}</span>
+      </div>
+      <p>${escapeHtml(item.body || "")}</p>
+      <div class="admin-item-meta">
+        <span>🕒 ${escapeHtml(formatDate(item.created_at))}</span>
+      </div>
+      <div class="item-actions">
+        <button type="button" class="btn btn-ghost btn-small" data-action="edit-announcement" data-id="${item.id}">ویرایش</button>
+        <button type="button" class="btn btn-ghost btn-small" data-action="toggle-announcement" data-id="${item.id}" data-active="${item.active ? "1" : "0"}">${item.active ? "پنهان کردن" : "انتشار"}</button>
+        <button type="button" class="btn btn-danger-ghost btn-small" data-action="delete-announcement" data-id="${item.id}">حذف</button>
+      </div>
+    </div>`).join("");
+}
+
+async function loadAdminAnnouncements() {
+  const container = $("#adminAnnouncementsList");
+  container.innerHTML = '<p style="color:var(--dim);font-size:.85rem">در حال بارگذاری...</p>';
+  try {
+    const data = await api("/announcements", { auth: true });
+    state.announcements = data.announcements || [];
+    renderAdminAnnouncements();
+  } catch (err) {
+    container.innerHTML = `<p style="color:#ff8f80;font-size:.85rem">${escapeHtml(err.message)}</p>`;
+  }
 }
 
 function renderRankingPublic(data) {
@@ -763,6 +850,7 @@ function showTab(tab) {
   if (tab === "list") loadAdminContests();
   if (tab === "submissions") loadSubmissions();
   if (tab === "ranking") loadRankingForAdmin();
+  if (tab === "announcements") loadAdminAnnouncements();
 }
 
 function enterAdmin() {
@@ -771,6 +859,7 @@ function enterAdmin() {
   showTab("create");
   loadAdminContests();
   loadSubmissions();
+  loadAdminAnnouncements();
 }
 
 function exitAdmin() {
@@ -1203,6 +1292,49 @@ document.addEventListener("click", async (event) => {
     return;
   }
 
+  if (action === "edit-announcement") {
+    const item = state.announcements.find((a) => a.id === id);
+    if (!item) return;
+    $("#announcementId").value = String(item.id);
+    $("#announcementTitle").value = item.title || "";
+    $("#announcementBody").value = item.body || "";
+    $("#announcementActive").checked = Boolean(item.active);
+    $("#announcementSubmitBtn").textContent = "ذخیره تغییرات اعلامیه";
+    $("#announcementCancelEditBtn").hidden = false;
+    $("#announcementBody").focus();
+    showTab("announcements");
+    return;
+  }
+
+  if (action === "toggle-announcement") {
+    try {
+      await api(`/announcements/${id}`, {
+        method: "PATCH",
+        auth: true,
+        body: { active: button.dataset.active !== "1" },
+      });
+      await loadAdminAnnouncements();
+      await loadAnnouncementsPublic();
+    } catch (err) {
+      showToast(err.message, "error");
+    }
+    return;
+  }
+
+  if (action === "delete-announcement") {
+    if (!confirm("این اعلامیه حذف شود؟")) return;
+    try {
+      await api(`/announcements/${id}`, { method: "DELETE", auth: true });
+      showToast("اعلامیه حذف شد.");
+      resetAnnouncementForm();
+      await loadAdminAnnouncements();
+      await loadAnnouncementsPublic();
+    } catch (err) {
+      showToast(err.message, "error");
+    }
+    return;
+  }
+
   if (action === "delete-my-answer") {
     if (!confirm("این پاسخ برای همیشه حذف شود؟")) return;
     button.disabled = true;
@@ -1310,6 +1442,41 @@ document.addEventListener("submit", async (event) => {
     return;
   }
 
+  if (form.id === "announcementForm") {
+    event.preventDefault();
+    const id = Number($("#announcementId").value);
+    const msg = $("#announcementFormMessage");
+    const button = $("#announcementSubmitBtn");
+    msg.textContent = "";
+    msg.className = "form-message";
+    button.disabled = true;
+    button.textContent = "در حال ذخیره...";
+    try {
+      const payload = {
+        title: $("#announcementTitle").value.trim(),
+        body: $("#announcementBody").value.trim(),
+        active: $("#announcementActive").checked,
+      };
+      if (id) {
+        await api(`/announcements/${id}`, { method: "PATCH", auth: true, body: payload });
+        showToast("اعلامیه ویرایش شد.");
+      } else {
+        await api("/announcements", { method: "POST", auth: true, body: payload });
+        showToast("اعلامیه منتشر شد.");
+      }
+      resetAnnouncementForm();
+      await loadAdminAnnouncements();
+      await loadAnnouncementsPublic();
+    } catch (err) {
+      msg.textContent = err.message;
+      msg.className = "form-message error";
+    } finally {
+      button.disabled = false;
+      button.textContent = $("#announcementId").value ? "ذخیره تغییرات اعلامیه" : "انتشار اعلامیه";
+    }
+    return;
+  }
+
   if (form.id === "rankingForm") {
     event.preventDefault();
     const button = $('button[type="submit"]', form);
@@ -1383,6 +1550,8 @@ $("#descriptionModal").addEventListener("click", (event) => {
 $("#adminLoginBtn").addEventListener("click", () => $("#loginModal").hidden = false);
 $("#adminLogoutBtn").addEventListener("click", exitAdmin);
 $("#loginCancelBtn").addEventListener("click", () => $("#loginModal").hidden = true);
+const annCancel = document.getElementById("announcementCancelEditBtn");
+if (annCancel) annCancel.addEventListener("click", resetAnnouncementForm);
 $$(".admin-tabs button").forEach((button) => {
   button.addEventListener("click", () => showTab(button.dataset.tab));
 });
