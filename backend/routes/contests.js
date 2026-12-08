@@ -56,9 +56,15 @@ async function decorate(contest, teacher) {
     })),
   };
 
+  const counts = await db.get(
+    `SELECT COUNT(*) AS total, COUNT(DISTINCT viewer_hash) AS participants
+     FROM submissions WHERE contest_id = ?`,
+    [contest.id]
+  );
+  result.participants_count = counts ? Number(counts.participants) : 0;
+
   if (teacher) {
-    const count = await db.get("SELECT COUNT(*) AS count FROM submissions WHERE contest_id = ?", [contest.id]);
-    result.submission_count = count ? Number(count.count) : 0;
+    result.submission_count = counts ? Number(counts.total) : 0;
   }
   return result;
 }
@@ -71,7 +77,21 @@ router.get("/", optionalTeacher, async (req, res) => {
       : await db.all("SELECT * FROM contests WHERE active ORDER BY created_at DESC");
     const contests = [];
     for (const row of rows) contests.push(await decorate(row, req.teacher));
-    res.json({ contests });
+
+    let stats = { participants: 0 };
+    try {
+      const statsRow = await db.get(
+        `SELECT COUNT(DISTINCT s.viewer_hash) AS participants
+         FROM submissions s
+         JOIN contests c ON c.id = s.contest_id
+         ${req.teacher ? "" : "WHERE c.active"}`
+      );
+      stats.participants = statsRow ? Number(statsRow.participants) : 0;
+    } catch (err) {
+      console.error(err);
+    }
+
+    res.json({ contests, stats });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "خطا در دریافت مسابقات" });
