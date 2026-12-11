@@ -1,0 +1,66 @@
+// ثبت‌نام کاربران و مدیریت حساب شخصی
+const express = require("express");
+const crypto = require("node:crypto");
+const jwt = require("jsonwebtoken");
+const { promisify } = require("node:util");
+const { db } = require("../db");
+const { requireTeacher, requireUser } = require("../middleware/auth");
+const router = express.Router();
+const scrypt = promisify(crypto.scrypt);
+
+async function hashPassword(password) {
+  const salt = crypto.randomBytes(16).toString("hex");
+  const derived = await scrypt(password, salt, 64);
+  return `${salt}:${derived.toString("hex")}`;
+}
+async function verifyPassword(password, stored) {
+  const [salt, hash] = String(stored || "").split(":");
+  if (!salt || !hash) return false;
+  const actual = await scrypt(password, salt, 64);
+  const expected = Buffer.from(hash, "hex");
+  return expected.length === actual.length && crypto.timingSafeEqual(expected, actual);
+}
+
+router.post("/register", async (req, res, next) => {
+  try {
+    const fullName = String(req.body?.fullName || "").trim();
+    const school = String(req.body?.school || "").trim();
+    const grade = String(req.body?.grade || "").trim();
+    const mobile = String(req.body?.mobile || "").trim();
+    const password = String(req.body?.password || "");
+    if (!fullName || !school || !grade || !password) return res.status(400).json({ error: "لطفاً همه فیلدهای ستاره‌دار را تکمیل کنید" });
+    if (fullName.length > 100 || school.length > 120 || grade.length > 40 || mobile.length > 20) return res.status(400).json({ error: "طول یکی از اطلاعات واردشده بیش از حد مجاز است" });
+    if (password.length < 8) return res.status(400).json({ error: "رمز عبور باید حداقل ۸ کاراکتر باشد" });
+    const passwordHash = await hashPassword(password);
+    const result = await db.run(
+      "INSERT INTO users (full_name, school, grade, mobile, password_hash, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+      [fullName, school, grade, mobile || null, passwordHash, new Date().toISOString()]
+    );
+    const token = jwt.sign({ role: "user", userId: result.lastInsertRowid }, process.env.JWT_SECRET, { expiresIn: "10y" });
+    res.status(201).json({ token, user: { id: result.lastInsertRowid, fullName, school, grade, mobile } });
+  } catch (err) { next(err); }
+});
+
+router.get("/me", requireUser, async (req, res, next) => {
+  try {
+    const user = await db.get("SELECT id, full_name AS fullName, school, grade, mobile FROM users WHERE id = ?", [req.userId]);
+    if (!user) return res.status(404).json({ error: "حساب کاربری پیدا نشد" });
+    res.json({ user });
+  } catch (err) { next(err); }
+});
+
+router.delete("/me", requireUser, async (req, res, next) => {
+  try {
+    await db.run("DELETE FROM users WHERE id = ?", [req.userId]);
+    res.json({ ok: true });
+  } catch (err) { next(err); }
+});
+
+router.get("/admin", requireTeacher, async (req, res, next) => {
+  try {
+    const users = await db.all("SELECT id, full_name AS fullName, school, grade, mobile, created_at AS createdAt FROM users ORDER BY id DESC");
+    res.json({ count: users.length, users });
+  } catch (err) { next(err); }
+});
+
+module.exports = router;
