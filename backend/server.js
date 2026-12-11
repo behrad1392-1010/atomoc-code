@@ -10,6 +10,7 @@ const contestRoutes = require("./routes/contests");
 const submissionRoutes = require("./routes/submissions");
 const rankingRoutes = require("./routes/rankings");
 const announcementRoutes = require("./routes/announcements");
+const userRoutes = require("./routes/users");
 const { readStoredFile } = require("./uploads");
 
 if (!process.env.JWT_SECRET || !process.env.TEACHER_PIN) {
@@ -59,6 +60,7 @@ app.use("/api/contests", contestRoutes);
 app.use("/api/submissions", submissionRoutes);
 app.use("/api/rankings", rankingRoutes);
 app.use("/api/announcements", announcementRoutes);
+app.use("/api/users", userRoutes);
 
 // سرویسدهی صفحه سایت (فقط index.html و پوشه assets، نه فایلهای بکاند)
 app.get("/", (req, res) => res.sendFile(path.join(__dirname, "..", "index.html")));
