@@ -36,6 +36,7 @@
             </button>
             <div class="nav-menu" id="menu-dashboard" hidden>
               <button type="button" id="refreshBtn">🔄 بروزرسانی مسابقات</button>
+              <button type="button" id="accountBtn">👤 ثبت‌نام / حساب کاربری</button>
               <button type="button" id="myAnswersBtn">📋 پاسخ‌های من</button>
               <button type="button" id="headerLoginBtn">🔐 ورود مدیر</button>
             </div>
@@ -243,10 +244,18 @@
 
         <div class="admin-tabs" role="tablist">
           <button type="button" class="active" data-tab="create">＋ مسابقه جدید</button>
+          <button type="button" data-tab="users">👥 کاربران <span class="badge-count" id="userCountBadge">۰</span></button>
           <button type="button" data-tab="list">مسابقات من</button>
           <button type="button" data-tab="submissions">پاسخها <span class="badge-count" id="submissionBadge">0</span></button>
           <button type="button" data-tab="ranking">🏆 رتبهبندی هفتگی</button>
           <button type="button" data-tab="announcements">📢 اعلامیه‌ها</button>
+        </div>
+
+        <div class="tab-panel" id="tab-users" hidden>
+          <div class="form-card">
+            <div class="admin-item-head"><div><h3>👥 کاربران ثبت‌نام‌شده</h3><p class="muted">اطلاعات ثبت‌نام کاربران سایت</p></div><strong class="users-total" id="usersTotal">۰ نفر</strong></div>
+            <div id="adminUsersList"><p class="muted">برای مشاهده، این بخش را باز کنید.</p></div>
+          </div>
         </div>
 
         <div class="tab-panel" id="tab-create">
@@ -417,6 +426,32 @@
         <span>⚛️ مدرسه انرژی اتمی — مسابقات کدنویسی</span>
         <button type="button" class="admin-link" id="adminLoginBtn">🔐 ورود مدیر</button>
       </footer>
+    </div>
+
+    <!-- پنجره ثبت‌نام و حساب کاربری -->
+    <div class="modal" id="accountModal" hidden>
+      <div class="modal-card account-modal-card">
+        <button type="button" class="modal-close" id="accountCloseBtn" aria-label="بستن">×</button>
+        <div id="registerView">
+          <h2>👤 ساخت حساب کاربری</h2>
+          <p>با ثبت‌نام، اطلاعاتت برای شرکت در مسابقه‌ها ذخیره می‌شود.</p>
+          <form id="registerForm" class="account-form" autocomplete="on">
+            <div class="field"><label for="regFullName">اسم و فامیل *</label><input id="regFullName" maxlength="100" required placeholder="نام و نام خانوادگی" /></div>
+            <div class="field"><label for="regSchool">مدرسه *</label><input id="regSchool" maxlength="120" required placeholder="نام مدرسه" /></div>
+            <div class="field"><label for="regGrade">پایه *</label><select id="regGrade" required><option value="">انتخاب پایه</option><option>هفتم</option><option>هشتم</option><option>نهم</option><option>دهم</option><option>یازدهم</option><option>دوازدهم</option><option>سایر</option></select></div>
+            <div class="field"><label for="regMobile">شماره موبایل</label><input id="regMobile" type="tel" inputmode="tel" maxlength="20" placeholder="اختیاری" /><small>شماره موبایل را برای این می‌خواهیم که اگر برنده مسابقه شدید بتوانیم با شما ارتباط بگیریم؛ وارد کردن آن ضروری نیست.</small></div>
+            <div class="field"><label for="regPassword">رمز عبور *</label><input id="regPassword" type="password" minlength="8" required autocomplete="new-password" placeholder="حداقل ۸ کاراکتر" /></div>
+            <p class="form-message" id="registerError" aria-live="polite"></p>
+            <button type="submit" class="btn btn-primary" id="registerSubmitBtn">ثبت‌نام و ورود به حساب</button>
+          </form>
+        </div>
+        <div id="accountView" hidden>
+          <h2>سلام، <span id="accountName"></span> 👋</h2>
+          <p>حساب کاربری شما روی این دستگاه فعال می‌ماند تا زمانی که خودتان آن را حذف کنید.</p>
+          <div class="account-summary" id="accountSummary"></div>
+          <button type="button" class="btn btn-danger-ghost" id="deleteAccountBtn">حذف حساب کاربری</button>
+        </div>
+      </div>
     </div>
 
     <!-- پنجره ورود مدیر -->
