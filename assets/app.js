@@ -1648,3 +1648,30 @@ async function init() {
 }
 
 init();
+
+
+/* ---------------- مدیریت پوستهٔ روشن و تیره ---------------- */
+(() => {
+  const root = document.documentElement;
+  const toggle = document.getElementById("themeToggle");
+  const savedTheme = localStorage.getItem("atomic_site_theme");
+  const initialTheme = savedTheme === "light" ? "light" : "dark";
+
+  function applyTheme(theme) {
+    root.dataset.theme = theme;
+    if (toggle) {
+      const lightMode = theme === "light";
+      toggle.querySelector(".theme-toggle-icon").textContent = lightMode ? "🌙" : "☀️";
+      toggle.querySelector(".theme-toggle-label").textContent = lightMode ? "حالت تیره" : "حالت روشن";
+      toggle.setAttribute("aria-label", lightMode ? "فعال کردن حالت تیره" : "فعال کردن حالت روشن");
+      toggle.setAttribute("aria-pressed", String(lightMode));
+    }
+  }
+
+  applyTheme(initialTheme);
+  toggle?.addEventListener("click", () => {
+    const nextTheme = root.dataset.theme === "light" ? "dark" : "light";
+    localStorage.setItem("atomic_site_theme", nextTheme);
+    applyTheme(nextTheme);
+  });
+})();
