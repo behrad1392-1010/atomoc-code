@@ -1751,3 +1751,21 @@ input[type="file"] {
     display: none;
   }
 }
+
+
+/* حساب کاربران و جزئیات پنل کاربران */
+.account-modal-card { position: relative; max-height: 88vh; overflow-y: auto; }
+.modal-close { position: absolute; top: 10px; left: 14px; border: 0; background: transparent; color: var(--muted); font-size: 1.8rem; cursor: pointer; }
+.account-form { display: grid; gap: 13px; margin-top: 18px; }
+.account-form .field small { display: block; color: var(--dim); font-size: .75rem; line-height: 1.8; margin-top: 5px; }
+.account-form .btn { width: 100%; }
+.account-summary { margin: 18px 0; padding: 14px 16px; border: 1px solid var(--border-soft); border-radius: 14px; background: rgba(78,156,255,.07); }
+.users-total { color: var(--teal); font-size: 1.1rem; }
+.users-table-wrap { width: 100%; overflow-x: auto; margin-top: 16px; }
+.users-table { width: 100%; border-collapse: collapse; min-width: 680px; font-size: .82rem; }
+.users-table th, .users-table td { padding: 11px 12px; border-bottom: 1px solid var(--border-soft); text-align: right; white-space: nowrap; }
+.users-table th { color: var(--teal); background: rgba(78,156,255,.08); }
+.users-table tbody tr:hover { background: rgba(78,156,255,.06); }
+/* ذرات شناور تزئینی پس‌زمینه */
+body::after { content: "✦      ·       ⌘       ◇       ·       ✧"; position: fixed; inset: auto 0 0; height: 100vh; pointer-events: none; z-index: 0; color: rgba(105,178,255,.16); font-size: clamp(20px, 3vw, 38px); letter-spacing: 8vw; line-height: 30vh; text-align: center; animation: atomic-float 16s ease-in-out infinite alternate; white-space: pre-wrap; }
+@keyframes atomic-float { from { transform: translate3d(-12px, 12px, 0) rotate(-2deg); opacity: .45; } to { transform: translate3d(16px, -18px, 0) rotate(3deg); opacity: .9; } }
