@@ -1,6 +1,8 @@
 // app.js — نمای عمومی مسابقات + پنل مدیریت (همه در همین index.html)
 const state = {
   token: localStorage.getItem("atomic_admin_token") || "",
+  userToken: localStorage.getItem("atomic_user_token") || "",
+  currentUser: null,
   contests: [],
   contestStats: { participants: 0 },
   ranking: null,
@@ -317,9 +319,10 @@ function showToast(message, type = "success") {
   state.toastTimer = setTimeout(() => { toast.hidden = true; }, 3500);
 }
 
-async function api(path, { method = "GET", body, auth = false } = {}) {
+async function api(path, { method = "GET", body, auth = false, userAuth = false } = {}) {
   const headers = {};
   if (auth && state.token) headers.Authorization = `Bearer ${state.token}`;
+  if (userAuth && state.userToken) headers.Authorization = `Bearer ${state.userToken}`;
   let payload = body;
   if (body && !(body instanceof FormData)) {
     headers["Content-Type"] = "application/json";
@@ -870,6 +873,34 @@ async function submitAnswer(form) {
   }
 }
 
+/* ------------------------- حساب کاربری ------------------------- */
+function showAccountModal() {
+  $("#accountModal").hidden = false;
+  if (state.userToken) restoreUserSession();
+  else {
+    $("#registerView").hidden = false;
+    $("#accountView").hidden = true;
+  }
+}
+
+async function restoreUserSession() {
+  try {
+    const data = await api("/users/me", { userAuth: true });
+    state.currentUser = data.user;
+    $("#registerView").hidden = true;
+    $("#accountView").hidden = false;
+    $("#accountName").textContent = data.user.fullName;
+    $("#accountSummary").innerHTML = `<p><b>مدرسه:</b> ${escapeHtml(data.user.school)}</p><p><b>پایه:</b> ${escapeHtml(data.user.grade)}</p><p><b>شماره موبایل:</b> ${escapeHtml(data.user.mobile || "ثبت نشده")}</p>`;
+  } catch (err) {
+    if (err.status === 401 || err.status === 404) {
+      state.userToken = ""; state.currentUser = null;
+      localStorage.removeItem("atomic_user_token");
+    }
+    $("#registerView").hidden = false;
+    $("#accountView").hidden = true;
+  }
+}
+
 /* ------------------------- پنل مدیریت ------------------------- */
 
 function showTab(tab) {
@@ -882,6 +913,7 @@ function showTab(tab) {
   if (tab === "submissions") loadSubmissions();
   if (tab === "ranking") loadRankingForAdmin();
   if (tab === "announcements") loadAdminAnnouncements();
+  if (tab === "users") loadAdminUsers();
 }
 
 function enterAdmin() {
@@ -891,6 +923,18 @@ function enterAdmin() {
   loadAdminContests();
   loadSubmissions();
   loadAdminAnnouncements();
+}
+
+async function loadAdminUsers() {
+  const container = $("#adminUsersList");
+  container.innerHTML = '<p class="muted">در حال دریافت اطلاعات...</p>';
+  try {
+    const data = await api("/users/admin", { auth: true });
+    $("#userCountBadge").textContent = Number(data.count || 0).toLocaleString("fa-IR");
+    $("#usersTotal").textContent = `${Number(data.count || 0).toLocaleString("fa-IR")} نفر`;
+    if (!data.users?.length) { container.innerHTML = '<p class="muted">هنوز کسی ثبت‌نام نکرده است.</p>'; return; }
+    container.innerHTML = `<div class="users-table-wrap"><table class="users-table"><thead><tr><th>ردیف</th><th>نام و نام خانوادگی</th><th>مدرسه</th><th>پایه</th><th>شماره موبایل</th><th>تاریخ ثبت‌نام</th></tr></thead><tbody>${data.users.map((user, i) => `<tr><td>${(i + 1).toLocaleString("fa-IR")}</td><td>${escapeHtml(user.fullName)}</td><td>${escapeHtml(user.school)}</td><td>${escapeHtml(user.grade)}</td><td>${escapeHtml(user.mobile || "وارد نشده")}</td><td>${user.createdAt ? new Date(user.createdAt).toLocaleDateString("fa-IR") : "—"}</td></tr>`).join("")}</tbody></table></div>`;
+  } catch (err) { container.innerHTML = `<p class="form-message">${escapeHtml(err.message)}</p>`; }
 }
 
 function exitAdmin() {
@@ -1414,6 +1458,28 @@ document.addEventListener("change", (event) => {
 document.addEventListener("submit", async (event) => {
   const form = event.target;
 
+  if (form.id === "registerForm") {
+    event.preventDefault();
+    const button = $("#registerSubmitBtn");
+    const error = $("#registerError");
+    error.textContent = "";
+    button.disabled = true; button.textContent = "در حال ثبت‌نام...";
+    try {
+      const data = await api("/users/register", { method: "POST", body: {
+        fullName: $("#regFullName").value.trim(), school: $("#regSchool").value.trim(),
+        grade: $("#regGrade").value, mobile: $("#regMobile").value.trim(), password: $("#regPassword").value,
+      }});
+      state.userToken = data.token;
+      localStorage.setItem("atomic_user_token", data.token);
+      state.currentUser = data.user;
+      $("#regPassword").value = "";
+      await restoreUserSession();
+      showToast("ثبت‌نام با موفقیت انجام شد.");
+    } catch (err) { error.textContent = err.message; }
+    finally { button.disabled = false; button.textContent = "ثبت‌نام و ورود به حساب"; }
+    return;
+  }
+
   if (form.matches(".answer-form")) {
     event.preventDefault();
     await submitAnswer(form);
@@ -1610,6 +1676,19 @@ $("#myAnswersModal").addEventListener("click", (event) => {
 $("#descriptionModal").addEventListener("click", (event) => {
   if (event.target.id === "descriptionModal") $("#descriptionModal").hidden = true;
 });
+$("#accountBtn").addEventListener("click", showAccountModal);
+$("#accountCloseBtn").addEventListener("click", () => $("#accountModal").hidden = true);
+$("#accountModal").addEventListener("click", (event) => { if (event.target.id === "accountModal") $("#accountModal").hidden = true; });
+$("#deleteAccountBtn").addEventListener("click", async () => {
+  if (!confirm("حساب کاربری و اطلاعات ثبت‌نامی شما برای همیشه حذف شود؟")) return;
+  try {
+    await api("/users/me", { method: "DELETE", userAuth: true });
+    state.userToken = ""; state.currentUser = null;
+    localStorage.removeItem("atomic_user_token");
+    $("#accountModal").hidden = true;
+    showToast("حساب کاربری حذف شد.");
+  } catch (err) { showToast(err.message, "error"); }
+});
 $("#adminLoginBtn").addEventListener("click", () => $("#loginModal").hidden = false);
 const headerLoginBtn = document.getElementById("headerLoginBtn");
 if (headerLoginBtn) headerLoginBtn.addEventListener("click", () => { $("#loginModal").hidden = false; });
@@ -1645,6 +1724,7 @@ async function init() {
   initAllJalaliGroups();
   await boot();
   if (state.token) await restoreAdminSession();
+  if (state.userToken) await restoreUserSession();
 }
 
 init();
