@@ -31,10 +31,22 @@ function requireTeacher(req, res, next) {
 }
 
 /** اگر توکن معتبر بود تشخیص میدهد وگرنه بدون خطا ادامه میدهد (برای لیست عمومی) */
+function requireUser(req, res, next) {
+  const token = readToken(req);
+  try {
+    const payload = token ? jwt.verify(token, JWT_SECRET) : null;
+    if (!payload || payload.role !== "user" || !payload.userId) throw new Error("invalid");
+    req.userId = Number(payload.userId);
+    next();
+  } catch {
+    return res.status(401).json({ error: "برای انجام این کار ابتدا ثبت‌نام کنید" });
+  }
+}
+
 function optionalTeacher(req, res, next) {
   const token = readToken(req);
   req.teacher = token ? verify(token) : false;
   next();
 }
 
-module.exports = { requireTeacher, optionalTeacher };
+module.exports = { requireTeacher, requireUser, optionalTeacher };
