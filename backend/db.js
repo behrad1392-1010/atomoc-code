@@ -66,6 +66,16 @@ const SQLITE_SCHEMA = `
     updated_at    TEXT NOT NULL
   );
 
+  CREATE TABLE IF NOT EXISTS users (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    full_name   TEXT NOT NULL,
+    school      TEXT NOT NULL,
+    grade       TEXT NOT NULL,
+    mobile      TEXT,
+    password_hash TEXT NOT NULL,
+    created_at  TEXT NOT NULL
+  );
+
   CREATE TABLE IF NOT EXISTS announcements (
     id         INTEGER PRIMARY KEY AUTOINCREMENT,
     title      TEXT NOT NULL DEFAULT '',
@@ -143,6 +153,16 @@ const POSTGRES_SCHEMA = `
     contest_id    BIGINT,
     contest_title TEXT NOT NULL DEFAULT '',
     updated_at    TEXT NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS users (
+    id          BIGSERIAL PRIMARY KEY,
+    full_name   TEXT NOT NULL,
+    school      TEXT NOT NULL,
+    grade       TEXT NOT NULL,
+    mobile      TEXT,
+    password_hash TEXT NOT NULL,
+    created_at  TEXT NOT NULL
   );
 
   CREATE TABLE IF NOT EXISTS announcements (
