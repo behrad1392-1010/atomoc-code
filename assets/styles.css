@@ -33,6 +33,7 @@ html {
   direction: rtl;
   scroll-behavior: smooth;
 }
+section[id] { scroll-margin-top: 96px; }
 
 body {
   font-family: Vazir, sans-serif;
@@ -1767,7 +1768,7 @@ input[type="file"] {
 .users-table th { color: var(--teal); background: rgba(78,156,255,.08); }
 .users-table tbody tr:hover { background: rgba(78,156,255,.06); }
 /* ذرات شناور تزئینی پس‌زمینه */
-body::after { content: "✦      ·       ⌘       ◇       ·       ✧"; position: fixed; inset: auto 0 0; height: 100vh; pointer-events: none; z-index: 0; color: rgba(105,178,255,.16); font-size: clamp(20px, 3vw, 38px); letter-spacing: 8vw; line-height: 30vh; text-align: center; animation: atomic-float 16s ease-in-out infinite alternate; white-space: pre-wrap; }
+body::after { content: "✦    ✧    ·    ⌘    ◇    ✧    ·    ✦    ·    ◇    ⌘    ✦    ·    ✧    ·    ◇    ✦"; position: fixed; inset: auto 0 0; height: 100vh; pointer-events: none; z-index: 0; color: rgba(105,178,255,.16); font-size: clamp(20px, 3vw, 38px); letter-spacing: 8vw; line-height: 30vh; text-align: center; animation: atomic-float 16s ease-in-out infinite alternate; white-space: pre-wrap; }
 @keyframes atomic-float { from { transform: translate3d(-12px, 12px, 0) rotate(-2deg); opacity: .45; } to { transform: translate3d(16px, -18px, 0) rotate(3deg); opacity: .9; } }
 
 /* تم روشن برای سایت */
