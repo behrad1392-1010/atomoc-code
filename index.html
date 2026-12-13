@@ -36,11 +36,11 @@
             </button>
             <div class="nav-menu" id="menu-dashboard" hidden>
               <button type="button" id="refreshBtn">🔄 بروزرسانی مسابقات</button>
-              <button type="button" id="accountBtn">👤 ثبت‌نام / حساب کاربری</button>
               <button type="button" id="myAnswersBtn">📋 پاسخ‌های من</button>
               <button type="button" id="headerLoginBtn">🔐 ورود مدیر</button>
             </div>
           </div>
+          <button type="button" id="accountBtn" class="nav-trigger">👤 ثبت‌نام / حساب کاربری</button>
           <span class="live-indicator"><i></i> آنلاین</span>
         </nav>
       </div>
@@ -82,6 +82,13 @@
             <div class="stat-body">
               <strong id="statWeek">—</strong>
               <span>هفتهٔ رتبه‌بندی</span>
+            </div>
+          </div>
+          <div class="stat-tile">
+            <span class="stat-icon">📢</span>
+            <div class="stat-body">
+              <strong id="statActiveAnnouncements">۰</strong>
+              <span>اعلامیهٔ فعال</span>
             </div>
           </div>
         </div>
@@ -160,7 +167,7 @@
               </div>
             </div>
 
-            <p class="about-slogan">اینجا ایده‌ها به کد تبدیل می‌شوند و کدها آینده را می‌سازند!</p>
+            <p class="about-slogan">اینجا ایده‌ها به کد تبدیل می‌شوند و آیندها آینده را می‌سازند!</p>
           </div>
 
           <aside class="about-side">
@@ -409,7 +416,7 @@
               </div>
               <div class="field full checkbox-field">
                 <input type="checkbox" id="announcementActive" checked />
-                <label for="announcementActive">اعلامیه منتشر شود (برای همه نمایش داده شود)</label>
+                <label for="announcementActive">اعلامیه فعال (برای همه نمایش داده شود)</label>
               </div>
             </div>
             <div class="form-actions">
