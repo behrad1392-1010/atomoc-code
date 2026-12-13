@@ -37,6 +37,8 @@ const SQLITE_SCHEMA = `
     id              INTEGER PRIMARY KEY AUTOINCREMENT,
     contest_id      INTEGER NOT NULL REFERENCES contests(id) ON DELETE CASCADE,
     participant_name TEXT NOT NULL,
+    school_name    TEXT NOT NULL DEFAULT '',
+    grade          TEXT NOT NULL DEFAULT '',
     explanation     TEXT NOT NULL DEFAULT '',
     original_name   TEXT,
     stored_name     TEXT,
@@ -246,6 +248,14 @@ async function initDb() {
       sqliteDb.exec("ALTER TABLE submissions ADD COLUMN ai_used INTEGER NOT NULL DEFAULT 0");
     } catch (err) {
       if (!/duplicate column/i.test(String(err.message))) throw err;
+    }
+    // مهاجرت دیتابیس‌های قدیمی SQLite که ستون school_name و grade را ندارند
+    for (const column of ["school_name", "grade"]) {
+      try {
+        sqliteDb.exec(`ALTER TABLE submissions ADD COLUMN ${column} TEXT NOT NULL DEFAULT ''`);
+      } catch (err) {
+        if (!/duplicate column/i.test(String(err.message))) throw err;
+      }
     }
     return;
   }
