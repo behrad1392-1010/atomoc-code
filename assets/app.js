@@ -969,7 +969,7 @@ async function loadAdminUsers() {
     $("#userCountBadge").textContent = Number(data.count || 0).toLocaleString("fa-IR");
     $("#usersTotal").textContent = `${Number(data.count || 0).toLocaleString("fa-IR")} نفر`;
     if (!data.users?.length) { container.innerHTML = '<p class="muted">هنوز کسی ثبت‌نام نکرده است.</p>'; return; }
-    container.innerHTML = `<div class="users-table-wrap"><table class="users-table"><thead><tr><th>ردیف</th><th>نام و نام خانوادگی</th><th>مدرسه</th><th>پایه</th><th>شماره موبایل</th><th>تاریخ ثبت‌نام</th></tr></thead><tbody>${data.users.map((user, i) => `<tr><td>${(i + 1).toLocaleString("fa-IR")}</td><td>${escapeHtml(user.fullName)}</td><td>${escapeHtml(user.school)}</td><td>${escapeHtml(user.grade)}</td><td>${escapeHtml(user.mobile || "وارد نشده")}</td><td>${user.createdAt ? new Date(user.createdAt).toLocaleDateString("fa-IR") : "—"}</td></tr>`).join("")}</tbody></table></div>`;
+    container.innerHTML = `<div class="users-table-wrap"><table class="users-table"><thead><tr><th>ردیف</th><th>نام و نام خانوادگی</th><th>مدرسه</th><th>پایه</th><th>شماره موبایل</th><th>تاریخ ثبت‌نام</th></tr></thead><tbody>${data.users.map((user, i) => `<tr><td>${(i + 1).toLocaleString("fa-IR")}</td><td>${escapeHtml(user.fullName || user.full_name || "—")}</td><td>${escapeHtml(user.school || "—")}</td><td>${escapeHtml(user.grade || "—")}</td><td>${escapeHtml(user.mobile || "وارد نشده")}</td><td>${user.createdAt || user.created_at ? new Date(user.createdAt || user.created_at).toLocaleDateString("fa-IR") : "—"}</td></tr>`).join("")}</tbody></table></div>`;
   } catch (err) { container.innerHTML = `<p class="form-message">${escapeHtml(err.message)}</p>`; }
 }
 
