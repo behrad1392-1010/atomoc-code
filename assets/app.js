@@ -345,6 +345,66 @@ async function api(path, { method = "GET", body, auth = false, userAuth = false 
   return data;
 }
 
+/* ------------------------- انیمیشن ظاهر شدن بخش‌ها هنگام اسکرول ------------------------- */
+// بخش‌ها و کارت‌ها به‌صورت نرم و یکی‌یکی از پایین به بالا ظاهر می‌شوند
+const REVEAL_SINGLE = [
+  ".hero",
+  ".floating-board",
+  "#publicSection",
+  "#rankingSection",
+  "#aboutSection",
+  "#guideSection",
+  ".guide-note",
+];
+const REVEAL_GROUPS = [
+  ".board-stats",
+  "#announcementsList",
+  "#contestsGrid",
+  "#rankingBoard",
+  ".about-main",
+  ".about-side",
+  ".guide-grid",
+];
+const REVEAL_STEP_MS = 110;
+let revealObserver = null;
+
+function setupScrollReveal() {
+  if (!("IntersectionObserver" in window)) return;
+
+  if (!revealObserver) {
+    revealObserver = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          entry.target.classList.add("is-visible");
+          revealObserver.unobserve(entry.target);
+        });
+      },
+      { threshold: 0.12, rootMargin: "0px 0px -5% 0px" }
+    );
+  }
+
+  const mark = (el, delayMs) => {
+    if (!el || el.dataset.revealReady) return;
+    el.dataset.revealReady = "1";
+    el.classList.add("reveal");
+    if (delayMs > 0) el.style.setProperty("--reveal-delay", `${delayMs}ms`);
+    revealObserver.observe(el);
+  };
+
+  REVEAL_SINGLE.forEach((selector) => {
+    document.querySelectorAll(selector).forEach((el) => mark(el, 0));
+  });
+
+  REVEAL_GROUPS.forEach((selector) => {
+    document.querySelectorAll(selector).forEach((group) => {
+      Array.from(group.children).forEach((child, index) => {
+        mark(child, Math.min(index, 7) * REVEAL_STEP_MS);
+      });
+    });
+  });
+}
+
 /* ------------------------- آماده‌سازی اتصال ------------------------- */
 
 let bootTimer = null;
@@ -602,6 +662,7 @@ function renderAnnouncementsPublic() {
       </div>
       <div class="announcement-body">${escapeHtml(item.body || "")}</div>
     </article>`).join("");
+  setupScrollReveal();
 }
 
 async function loadAnnouncementsPublic() {
@@ -686,6 +747,7 @@ function renderRankingPublic(data) {
     ? `هفتهٔ ${weekLabel(data.week_start)}`
     : "رتبهبندی هفتگی";
   board.innerHTML = rankingBoardHtml(data);
+  setupScrollReveal();
 }
 
 async function loadRankingPublic() {
@@ -789,7 +851,7 @@ function renderPublicContests() {
         ${tags.length ? `<div class="tag-row">${tags.map((tag) => `<span class="tag">${escapeHtml(tag)}</span>`).join("")}</div>` : ""}
         ${fileListHtml(contest.files)}
         <div class="card-footer">
-          <button type="button" class="btn btn-primary btn-block" data-action="toggle-answer">${state.userToken ? "ارسال پاسخ" : "ثبت نام"}</button>
+          <button type="button" class="btn btn-primary btn-block" data-action="toggle-answer">${canSubmitAnswers() ? "ارسال پاسخ" : "ثبت نام"}</button>
           <form class="answer-form" hidden>
             <div class="form-grid">
               <div class="field full">
@@ -810,7 +872,7 @@ function renderPublicContests() {
               <div class="field full">
                 <label for="answer-text-${contest.id}">توضیح پاسخ</label>
                 <textarea id="answer-text-${contest.id}" class="answer-text" minlength="10" maxlength="10000" placeholder="رویکرد خودتان را توضیح دهید..."></textarea>
-                <small>حداقل ۱۰ کاراکتر؛ یا به جای آن فایل پاسخ ارسال کنید. برای هر مسابقه فقط یک پاسخ پذیرفته می‌شود.</small>
+                <small>حداقل ۱۰ کاراکتر؛ یا به جای آن فایل پاسخ ارسال کنید. ${state.token ? "به‌عنوان مدیر می‌توانید چند پاسخ برای همین مسابقه بفرستید." : "برای هر مسابقه فقط یک پاسخ پذیرفته می‌شود."}</small>
               </div>
               <div class="field full">
                 <label for="answer-file-${contest.id}">فایل پاسخ (اختیاری)</label>
@@ -827,6 +889,9 @@ function renderPublicContests() {
         </div>
       </article>`;
   }).join("");
+
+  // کارت‌های تازه رندرشده هم انیمیشن ظاهر شدن بگیرند
+  setupScrollReveal();
 }
 
 async function loadContests(showLoading = false) {
@@ -840,6 +905,22 @@ async function loadContests(showLoading = false) {
     renderEmpty("فعلاً نمی‌توانیم مسابقات را نمایش دهیم", "اتصال برقرار نشد. چند لحظه بعد دوباره تلاش کنید.");
     showToast("اتصال به سرور برقرار نشد", "error");
   }
+}
+
+/** کاربر می‌تواند پاسخ بفرستد اگر ثبت‌نام کرده باشد یا اینکه مدیر (معلم) وارد پنل شده باشد */
+function canSubmitAnswers() {
+  return Boolean(state.userToken || state.token);
+}
+
+/** فیلدهای نام، مدرسه و پایه را از اطلاعات حساب کاربر پر می‌کند */
+function prefillAnswerForm(form) {
+  if (!form || !state.currentUser) return;
+  const nameInput = $(".answer-name", form);
+  const schoolInput = $(".answer-school", form);
+  const gradeInput = $(".answer-grade", form);
+  if (nameInput) nameInput.value = state.currentUser.fullName || "";
+  if (schoolInput) schoolInput.value = state.currentUser.school || "";
+  if (gradeInput) gradeInput.value = state.currentUser.grade || "";
 }
 
 async function submitAnswer(form) {
@@ -894,12 +975,19 @@ async function submitAnswer(form) {
   button.disabled = true;
   button.textContent = "در حال ارسال...";
   try {
-    const result = await api("/submissions", { method: "POST", body: formData });
+    // auth: true → اگر کاربر مدیر وارد پنل شده باشد، توکن معلم همراه ارسال می‌شود تا بتواند چند پاسخ بفرستد
+    const result = await api("/submissions", { method: "POST", body: formData, auth: true });
     if (result.viewer_token) localStorage.setItem(VIEWER_KEY, result.viewer_token);
     form.reset();
+    // برای ارسال‌های بعدی (مخصوصاً مدیر) فیلدهای اطلاعاتی دوباره پر می‌شوند
+    prefillAnswerForm(form);
     message.className = "form-message success";
-    message.textContent = "✅ پاسخ شما با موفقیت ذخیره شد.";
-    showToast("پاسخ شما ثبت شد. از دکمه «پاسخهای من» میتوانید وضعیت آن را ببینید.");
+    message.textContent = state.token
+      ? "✅ پاسخ ذخیره شد. به‌عنوان مدیر می‌توانید پاسخ‌های بیشتری هم برای همین مسابقه بفرستید."
+      : "✅ پاسخ شما با موفقیت ذخیره شد.";
+    showToast(state.token ? "پاسخ مدیر ثبت شد؛ می‌توانید چند پاسخ برای یک سوال بفرستید." : "پاسخ شما ثبت شد. از دکمه «پاسخهای من» میتوانید وضعیت آن را ببینید.");
+    // اگر پنل مدیریت باز است، لیست پاسخ‌ها بلافاصله تازه می‌شود
+    if (state.token && !$("#adminSection").hidden) loadSubmissions();
   } catch (err) {
     message.className = "form-message error";
     message.textContent = err.message;
@@ -962,6 +1050,8 @@ function enterAdmin() {
   loadAdminContests();
   loadSubmissions();
   loadAdminAnnouncements();
+  // دکمه کارت‌های مسابقه برای مدیر به «ارسال پاسخ» تغییر کند (چند پاسخ مجاز است)
+  if (state.contests.length) renderPublicContests();
 }
 
 async function loadAdminUsers() {
@@ -982,6 +1072,8 @@ function exitAdmin() {
   $("#adminSection").hidden = true;
   $("#adminLoginBtn").hidden = false;
   showToast("از پنل مدیریت خارج شدید.");
+  // برگرداندن دکمه کارت‌ها به حالت قبل (ثبت نام یا ارسال پاسخ)
+  if (state.contests.length) renderPublicContests();
 }
 
 async function loadAdminContests() {
@@ -1239,26 +1331,20 @@ document.addEventListener("click", async (event) => {
   }
 
   if (action === "toggle-answer") {
-    if (!state.userToken) {
+    // کاربر عادی باید اول ثبت‌نام کند، ولی مدیر (معلم واردشده) می‌تواند مستقیم پاسخ بفرستد
+    if (!canSubmitAnswers()) {
       showAccountModal();
       return;
     }
     const form = $(".answer-form", button.closest(".contest-card"));
     form.hidden = !form.hidden;
-    const defaultLabel = state.userToken ? "ارسال پاسخ" : "ثبت نام";
+    const defaultLabel = canSubmitAnswers() ? "ارسال پاسخ" : "ثبت نام";
     button.textContent = form.hidden ? defaultLabel : "بستن فرم پاسخ";
     if (!form.hidden) {
       // همین لحظه‌ای که فرم باز می‌شود، بک‌اند را گرم می‌کنیم
       pingBackend(20000);
       // اگر کاربر ثبت‌نام کرده، فیلدهای نام، مدرسه و پایه را از اطلاعات حساب پر کن
-      if (state.currentUser) {
-        const nameInput = $(".answer-name", form);
-        const schoolInput = $(".answer-school", form);
-        const gradeInput = $(".answer-grade", form);
-        if (nameInput) nameInput.value = state.currentUser.fullName || "";
-        if (schoolInput) schoolInput.value = state.currentUser.school || "";
-        if (gradeInput) gradeInput.value = state.currentUser.grade || "";
-      }
+      prefillAnswerForm(form);
       $(".answer-name", form).focus();
     }
     return;
@@ -1268,7 +1354,7 @@ document.addEventListener("click", async (event) => {
     const card = button.closest(".contest-card");
     $(".answer-form", card).hidden = true;
     const toggle = $('[data-action="toggle-answer"]', card);
-    if (toggle) toggle.textContent = state.userToken ? "ارسال پاسخ" : "ثبت نام";
+    if (toggle) toggle.textContent = canSubmitAnswers() ? "ارسال پاسخ" : "ثبت نام";
     return;
   }
 
@@ -1786,7 +1872,9 @@ async function restoreAdminSession() {
 
 async function init() {
   initAllJalaliGroups();
+  setupScrollReveal();
   await boot();
+  setupScrollReveal();
   if (state.token) await restoreAdminSession();
   if (state.userToken) await restoreUserSession();
 }
