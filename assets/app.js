@@ -745,6 +745,11 @@ function updateDashboardStats() {
       ? formatDate(state.ranking.week_start)
       : "—";
   }
+  const activeAnnouncements = $("#statActiveAnnouncements");
+  if (activeAnnouncements) {
+    const count = (state.announcements || []).filter((item) => item.active).length;
+    activeAnnouncements.textContent = faNumber(count);
+  }
 }
 
 function renderPublicContests() {
@@ -777,13 +782,23 @@ function renderPublicContests() {
         ${tags.length ? `<div class="tag-row">${tags.map((tag) => `<span class="tag">${escapeHtml(tag)}</span>`).join("")}</div>` : ""}
         ${fileListHtml(contest.files)}
         <div class="card-footer">
-          <button type="button" class="btn btn-primary btn-block" data-action="toggle-answer">ارسال پاسخ</button>
+          <button type="button" class="btn btn-primary btn-block" data-action="toggle-answer">${state.userToken ? "ارسال پاسخ" : "ثبت نام"}</button>
           <form class="answer-form" hidden>
             <div class="form-grid">
               <div class="field full">
                 <label for="answer-name-${contest.id}">نام و نام خانوادگی *</label>
                 <input id="answer-name-${contest.id}" type="text" class="answer-name" maxlength="60" minlength="2" placeholder="مثال: علی محمدی" required />
                 <small>فقط حروف، فاصله و خط تیره مجاز است.</small>
+              </div>
+              <div class="field full">
+                <label for="answer-school-${contest.id}">نام مدرسه *</label>
+                <input id="answer-school-${contest.id}" type="text" class="answer-school" maxlength="60" minlength="2" placeholder="مثال: مدرسه انرژی اتمی" required />
+                <small>فقط حروف، فاصله و خط تیره مجاز است.</small>
+              </div>
+              <div class="field full">
+                <label for="answer-grade-${contest.id}">پایه *</label>
+                <input id="answer-grade-${contest.id}" type="text" class="answer-grade" maxlength="20" minlength="1" placeholder="مثال: پایه ۱۲" required />
+                <small>فقط حروف، رقم و فاصله مجاز است.</small>
               </div>
               <div class="field full">
                 <label for="answer-text-${contest.id}">توضیح پاسخ</label>
@@ -824,6 +839,8 @@ async function submitAnswer(form) {
   const card = form.closest(".contest-card");
   const contestId = Number(card.dataset.id);
   const name = $(".answer-name", form).value.trim();
+  const school = $(".answer-school", form).value.trim();
+  const grade = $(".answer-grade", form).value.trim();
   const explanation = $(".answer-text", form).value.trim();
   const file = $(".answer-file", form).files[0];
   const message = $(".form-message", form);
@@ -835,6 +852,16 @@ async function submitAnswer(form) {
   if (!/^[\p{L}\s\-'.]{2,60}$/u.test(name)) {
     message.className = "form-message error";
     message.textContent = "نام باید فقط شامل حروف باشد و حداقل ۲ کاراکتر داشته باشد.";
+    return;
+  }
+  if (!/^[\p{L}\s\-'.]{2,60}$/u.test(school)) {
+    message.className = "form-message error";
+    message.textContent = "نام مدرسه باید فقط شامل حروف باشد و حداقل ۲ کاراکتر داشته باشد.";
+    return;
+  }
+  if (!/^[\p{L}\s\p{Nd}\-'.]{1,20}$/u.test(grade)) {
+    message.className = "form-message error";
+    message.textContent = "پایه معتبر نیست؛ فقط حروف، رقم و فاصله مجاز است.";
     return;
   }
   if (!explanation && !file) {
@@ -851,6 +878,8 @@ async function submitAnswer(form) {
   const formData = new FormData();
   formData.append("contest_id", String(contestId));
   formData.append("participant_name", name);
+  formData.append("school_name", school);
+  formData.append("grade", grade);
   formData.append("explanation", explanation);
   formData.append("viewer_token", getViewerToken());
   if (file) formData.append("attachment", file);
@@ -1063,6 +1092,7 @@ function renderSubmissions() {
         </span>
       </div>
       <p class="submission-ref">مسابقه: ${escapeHtml(submission.contest_title || "—")} — ${escapeHtml(formatDate(submission.created_at))}</p>
+      ${(submission.school_name || submission.grade) ? `<p class="submission-ref">🏫 ${escapeHtml(submission.school_name || "—")} — پایه: ${escapeHtml(submission.grade || "—")}</p>` : ""}
       <div class="explanation-box">
         <span>توضیح شرکتکننده</span>
         <p>${escapeHtml(submission.explanation || "(توضیح متنی ثبت نشده است)")}</p>
@@ -1138,6 +1168,7 @@ async function openMyAnswers() {
           </span>
         </div>
         <p class="my-answer-meta">${escapeHtml(formatDate(answer.created_at))} — ${escapeHtml(answer.participant_name)}</p>
+        ${(answer.school_name || answer.grade) ? `<p class="my-answer-meta">🏫 ${escapeHtml(answer.school_name || "—")} — پایه: ${escapeHtml(answer.grade || "—")}</p>` : ""}
         ${answer.explanation ? `<div class="explanation-box"><span>توضیح ارسالی شما</span><p>${escapeHtml(answer.explanation)}</p></div>` : ""}
         ${answer.has_file ? `
           <button type="button" class="btn btn-ghost btn-small my-answer-file" data-action="download-my-answer" data-id="${answer.id}">
@@ -1198,12 +1229,26 @@ document.addEventListener("click", async (event) => {
   }
 
   if (action === "toggle-answer") {
+    if (!state.userToken) {
+      showAccountModal();
+      return;
+    }
     const form = $(".answer-form", button.closest(".contest-card"));
     form.hidden = !form.hidden;
-    button.textContent = form.hidden ? "ارسال پاسخ" : "بستن فرم پاسخ";
+    const defaultLabel = state.userToken ? "ارسال پاسخ" : "ثبت نام";
+    button.textContent = form.hidden ? defaultLabel : "بستن فرم پاسخ";
     if (!form.hidden) {
       // همین لحظه‌ای که فرم باز می‌شود، بک‌اند را گرم می‌کنیم
       pingBackend(20000);
+      // اگر کاربر ثبت‌نام کرده، فیلدهای نام، مدرسه و پایه را از اطلاعات حساب پر کن
+      if (state.currentUser) {
+        const nameInput = $(".answer-name", form);
+        const schoolInput = $(".answer-school", form);
+        const gradeInput = $(".answer-grade", form);
+        if (nameInput) nameInput.value = state.currentUser.fullName || "";
+        if (schoolInput) schoolInput.value = state.currentUser.school || "";
+        if (gradeInput) gradeInput.value = state.currentUser.grade || "";
+      }
       $(".answer-name", form).focus();
     }
     return;
@@ -1213,7 +1258,7 @@ document.addEventListener("click", async (event) => {
     const card = button.closest(".contest-card");
     $(".answer-form", card).hidden = true;
     const toggle = $('[data-action="toggle-answer"]', card);
-    if (toggle) toggle.textContent = "ارسال پاسخ";
+    if (toggle) toggle.textContent = state.userToken ? "ارسال پاسخ" : "ثبت نام";
     return;
   }
 
@@ -1474,6 +1519,7 @@ document.addEventListener("submit", async (event) => {
       state.currentUser = data.user;
       $("#regPassword").value = "";
       await restoreUserSession();
+      renderPublicContests();
       showToast("ثبت‌نام با موفقیت انجام شد.");
     } catch (err) { error.textContent = err.message; }
     finally { button.disabled = false; button.textContent = "ثبت‌نام و ورود به حساب"; }
