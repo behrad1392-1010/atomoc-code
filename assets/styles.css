@@ -866,6 +866,11 @@ input[type="file"] {
   font-size: 0.78rem;
   color: var(--dim);
 }
+.footer-credit {
+  color: var(--muted);
+  font-weight: 600;
+  letter-spacing: 0.1px;
+}
 .admin-link {
   font-family: inherit;
   font-size: 0.78rem;
@@ -873,8 +878,7 @@ input[type="file"] {
   background: transparent;
   border: 1px solid var(--border-soft);
   border-radius: 20px;
-  padding: 5px 14px;
-  cursor: pointer;
+  padding: 5px 14px;  cursor: pointer;
   transition: all 0.25s;
 }
 .admin-link:hover {
