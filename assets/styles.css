@@ -1769,3 +1769,22 @@ input[type="file"] {
 /* ذرات شناور تزئینی پس‌زمینه */
 body::after { content: "✦      ·       ⌘       ◇       ·       ✧"; position: fixed; inset: auto 0 0; height: 100vh; pointer-events: none; z-index: 0; color: rgba(105,178,255,.16); font-size: clamp(20px, 3vw, 38px); letter-spacing: 8vw; line-height: 30vh; text-align: center; animation: atomic-float 16s ease-in-out infinite alternate; white-space: pre-wrap; }
 @keyframes atomic-float { from { transform: translate3d(-12px, 12px, 0) rotate(-2deg); opacity: .45; } to { transform: translate3d(16px, -18px, 0) rotate(3deg); opacity: .9; } }
+
+/* تم روشن برای سایت */
+body.light {
+  --bg: #eef3fb;
+  --surface: #ffffff;
+  --surface-2: #f4f8ff;
+  --surface-3: rgba(30, 60, 120, 0.08);
+  --border: #c3d4ea;
+  --border-soft: rgba(30, 60, 120, 0.15);
+  --text: #12233f;
+  --muted: #41587a;
+  --dim: #6b7f9c;
+  --field-bg: #f7faff;
+  background:
+    radial-gradient(1100px 540px at 86% -8%, rgba(120, 170, 255, 0.55), transparent 62%),
+    radial-gradient(900px 520px at -12% 28%, rgba(90, 140, 220, 0.45), transparent 58%),
+    linear-gradient(180deg, #e8f0fb 0%, #dbe7f7 46%, #cfe0f5 100%);
+  color: var(--text);
+}
