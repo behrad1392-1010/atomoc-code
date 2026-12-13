@@ -16,6 +16,13 @@ const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
 const VIEWER_KEY = "atomic_viewer_token";
 
+// اعمال تم ذخیره‌شده (روشن/تیره)
+(function applySavedTheme() {
+  if (localStorage.getItem("theme") === "light") {
+    document.body.classList.add("light");
+  }
+})();
+
 /** شناسه خصوصی این مرورگر برای اینکه شرکتکننده پاسخهای خودش را ببیند */
 function getViewerToken() {
   let token = localStorage.getItem(VIEWER_KEY) || "";
@@ -1723,6 +1730,14 @@ $("#descriptionModal").addEventListener("click", (event) => {
   if (event.target.id === "descriptionModal") $("#descriptionModal").hidden = true;
 });
 $("#accountBtn").addEventListener("click", showAccountModal);
+const themeBtn = $("#themeToggle");
+if (themeBtn) {
+  themeBtn.addEventListener("click", () => {
+    const isLight = document.body.classList.toggle("light");
+    localStorage.setItem("theme", isLight ? "light" : "dark");
+    themeBtn.textContent = isLight ? "☀️" : "🌙";
+  });
+}
 $("#accountCloseBtn").addEventListener("click", () => $("#accountModal").hidden = true);
 $("#accountModal").addEventListener("click", (event) => { if (event.target.id === "accountModal") $("#accountModal").hidden = true; });
 $("#deleteAccountBtn").addEventListener("click", async () => {
