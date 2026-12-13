@@ -112,7 +112,7 @@ router.post("/", requireTeacher, async (req, res) => {
   if (Number.isInteger(contestId) && contestId > 0) {
     contest = await db.get("SELECT id, title FROM contests WHERE id = ?", [contestId]);
     if (!contest) {
-      return res.status(400).json({ error: "مسابقهٔ انتخاب‌شده پیدا نشد" });
+      return res.status(400).json({ error: "مسابقه انتخاب‌شده پیدا نشد" });
     }
   }
 
