@@ -2,7 +2,7 @@
 const express = require("express");
 const crypto = require("crypto");
 const { db } = require("../db");
-const { requireTeacher } = require("../middleware/auth");
+const { requireTeacher, optionalTeacher } = require("../middleware/auth");
 const { uploader, persistUploads, removeStoredFile, readStoredFile } = require("../uploads");
 const { createLimiter } = require("../rateLimit");
 
@@ -15,6 +15,12 @@ const submitLimiter = createLimiter({
   windowMs: 10 * 60 * 1000,
   message: "تعداد ارسالها از این دستگاه زیاد شد",
 });
+
+// مدیر (معلم واردشده) از محدودیت تعداد ارسال معاف است تا بتواند چند پاسخ برای یک سوال بفرستد
+function submitLimiterForGuest(req, res, next) {
+  if (req.teacher) return next();
+  return submitLimiter(req, res, next);
+}
 
 const TOKEN_PATTERN = /^[a-f0-9]{32}$/i;
 
@@ -49,7 +55,8 @@ async function sendStoredFile(res, subdir, storedName, originalName) {
 }
 
 // POST /api/submissions — ارسال پاسخ (عمومی): نام + نام مدرسه + پایه + توضیح + فایل اختیاری
-router.post("/", submitLimiter, uploadSubmission, async (req, res) => {
+// اگر کاربر مدیر (معلم واردشده) باشد می‌تواند چند پاسخ برای یک مسابقه ارسال کند
+router.post("/", optionalTeacher, submitLimiterForGuest, uploadSubmission, async (req, res) => {
   const contestId = Number(req.body.contest_id);
   const name = String(req.body.participant_name || "").trim().slice(0, 60);
   const school = String(req.body.school_name || "").trim().slice(0, 60);
@@ -100,26 +107,29 @@ router.post("/", submitLimiter, uploadSubmission, async (req, res) => {
     return res.status(404).json({ error: "این مسابقه فعال نیست یا پیدا نشد" });
   }
 
-  const countRow = await db.get(
-    "SELECT COUNT(*) AS count FROM submissions WHERE contest_id = ? AND viewer_hash = ?",
-    [contestId, viewerHash]
-  );
-  if (Number(countRow.count) >= 1) {
-    await cleanupFile();
-    return res.status(429).json({ error: "شما قبلاً برای این مسابقه پاسخ ارسال کرده‌اید. اگر لازم است، از بخش «پاسخ‌های من» پاسخ قبلی را حذف کنید و دوباره ارسال کنید." });
-  }
-
-  if (explanation) {
-    const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString();
-    const duplicate = await db.get(
-      `SELECT id FROM submissions
-       WHERE contest_id = ? AND viewer_hash = ? AND explanation = ? AND created_at > ?
-       LIMIT 1`,
-      [contestId, viewerHash, explanation, oneHourAgo]
+  // محدودیت «فقط یک پاسخ برای هر مسابقه» فقط برای کاربران عادی اعمال می‌شود
+  if (!req.teacher) {
+    const countRow = await db.get(
+      "SELECT COUNT(*) AS count FROM submissions WHERE contest_id = ? AND viewer_hash = ?",
+      [contestId, viewerHash]
     );
-    if (duplicate) {
+    if (Number(countRow.count) >= 1) {
       await cleanupFile();
-      return res.status(429).json({ error: "پاسخ مشابهی را اخیراً ارسال کرده اید" });
+      return res.status(429).json({ error: "شما قبلاً برای این مسابقه پاسخ ارسال کرده‌اید. اگر لازم است، از بخش «پاسخ‌های من» پاسخ قبلی را حذف کنید و دوباره ارسال کنید." });
+    }
+
+    if (explanation) {
+      const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+      const duplicate = await db.get(
+        `SELECT id FROM submissions
+         WHERE contest_id = ? AND viewer_hash = ? AND explanation = ? AND created_at > ?
+         LIMIT 1`,
+        [contestId, viewerHash, explanation, oneHourAgo]
+      );
+      if (duplicate) {
+        await cleanupFile();
+        return res.status(429).json({ error: "پاسخ مشابهی را اخیراً ارسال کرده اید" });
+      }
     }
   }
 
