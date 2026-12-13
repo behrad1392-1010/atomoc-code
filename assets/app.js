@@ -922,11 +922,14 @@ function showAccountModal() {
 async function restoreUserSession() {
   try {
     const data = await api("/users/me", { userAuth: true });
-    state.currentUser = data.user;
+    const user = data.user || {};
+    // Postgres نام ستون‌ها را lowercase برمی‌گرداند؛ هر دو شکل را پشتیبانی می‌کنیم
+    user.fullName = user.fullName || user.full_name || user.fullname || "";
+    state.currentUser = user;
     $("#registerView").hidden = true;
     $("#accountView").hidden = false;
-    $("#accountName").textContent = data.user.fullName;
-    $("#accountSummary").innerHTML = `<p><b>مدرسه:</b> ${escapeHtml(data.user.school)}</p><p><b>پایه:</b> ${escapeHtml(data.user.grade)}</p><p><b>شماره موبایل:</b> ${escapeHtml(data.user.mobile || "ثبت نشده")}</p>`;
+    $("#accountName").textContent = user.fullName;
+    $("#accountSummary").innerHTML = `<p><b>مدرسه:</b> ${escapeHtml(user.school || "—")}</p><p><b>پایه:</b> ${escapeHtml(user.grade || "—")}</p><p><b>شماره موبایل:</b> ${escapeHtml(user.mobile || "ثبت نشده")}</p>`;
   } catch (err) {
     if (err.status === 401 || err.status === 404) {
       state.userToken = ""; state.currentUser = null;
@@ -969,7 +972,7 @@ async function loadAdminUsers() {
     $("#userCountBadge").textContent = Number(data.count || 0).toLocaleString("fa-IR");
     $("#usersTotal").textContent = `${Number(data.count || 0).toLocaleString("fa-IR")} نفر`;
     if (!data.users?.length) { container.innerHTML = '<p class="muted">هنوز کسی ثبت‌نام نکرده است.</p>'; return; }
-    container.innerHTML = `<div class="users-table-wrap"><table class="users-table"><thead><tr><th>ردیف</th><th>نام و نام خانوادگی</th><th>مدرسه</th><th>پایه</th><th>شماره موبایل</th><th>تاریخ ثبت‌نام</th></tr></thead><tbody>${data.users.map((user, i) => `<tr><td>${(i + 1).toLocaleString("fa-IR")}</td><td>${escapeHtml(user.fullName || user.full_name || "—")}</td><td>${escapeHtml(user.school || "—")}</td><td>${escapeHtml(user.grade || "—")}</td><td>${escapeHtml(user.mobile || "وارد نشده")}</td><td>${user.createdAt || user.created_at ? new Date(user.createdAt || user.created_at).toLocaleDateString("fa-IR") : "—"}</td></tr>`).join("")}</tbody></table></div>`;
+    container.innerHTML = `<div class="users-table-wrap"><table class="users-table"><thead><tr><th>ردیف</th><th>نام و نام خانوادگی</th><th>مدرسه</th><th>پایه</th><th>شماره موبایل</th><th>تاریخ ثبت‌نام</th></tr></thead><tbody>${data.users.map((user, i) => `<tr><td>${(i + 1).toLocaleString("fa-IR")}</td><td>${escapeHtml(user.fullName || user.full_name || user.fullname || "—")}</td><td>${escapeHtml(user.school || "—")}</td><td>${escapeHtml(user.grade || "—")}</td><td>${escapeHtml(user.mobile || "وارد نشده")}</td><td>${user.createdAt || user.created_at || user.createdat ? new Date(user.createdAt || user.created_at || user.createdat).toLocaleDateString("fa-IR") : "—"}</td></tr>`).join("")}</tbody></table></div>`;
   } catch (err) { container.innerHTML = `<p class="form-message">${escapeHtml(err.message)}</p>`; }
 }
 
