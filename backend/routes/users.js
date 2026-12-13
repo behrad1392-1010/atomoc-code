@@ -28,7 +28,7 @@ router.post("/register", async (req, res, next) => {
     const grade = String(req.body?.grade || "").trim();
     const mobile = String(req.body?.mobile || "").trim();
     const password = String(req.body?.password || "");
-    if (!fullName || !school || !grade || !password) return res.status(400).json({ error: "لطفاً همه فیلدهای ستاره‌دار را تکمیل کنید" });
+    if (!fullName || !school || !grade || !password) return res.status(400).json({ error: "لطفا تمام فیلدهای ستاره‌دار را تکمیل کنید" });
     if (fullName.length > 100 || school.length > 120 || grade.length > 40 || mobile.length > 20) return res.status(400).json({ error: "طول یکی از اطلاعات واردشده بیش از حد مجاز است" });
     if (password.length < 8) return res.status(400).json({ error: "رمز عبور باید حداقل ۸ کاراکتر باشد" });
     const passwordHash = await hashPassword(password);
