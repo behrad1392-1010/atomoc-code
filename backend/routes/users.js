@@ -43,9 +43,10 @@ router.post("/register", async (req, res, next) => {
 
 router.get("/me", requireUser, async (req, res, next) => {
   try {
-    const user = await db.get("SELECT id, full_name AS fullName, school, grade, mobile FROM users WHERE id = ?", [req.userId]);
-    if (!user) return res.status(404).json({ error: "حساب کاربری پیدا نشد" });
-    res.json({ user });
+    // در Postgres نام ستون به‌صورت lowercase برمی‌گردد؛ به همین دلیل alias نمی‌زنیم و خودمان نگاشت می‌کنیم
+    const row = await db.get("SELECT id, full_name, school, grade, mobile FROM users WHERE id = ?", [req.userId]);
+    if (!row) return res.status(404).json({ error: "حساب کاربری پیدا نشد" });
+    res.json({ user: { id: row.id, fullName: row.full_name, school: row.school, grade: row.grade, mobile: row.mobile } });
   } catch (err) { next(err); }
 });
 
@@ -58,7 +59,16 @@ router.delete("/me", requireUser, async (req, res, next) => {
 
 router.get("/admin", requireTeacher, async (req, res, next) => {
   try {
-    const users = await db.all("SELECT id, full_name AS fullName, school, grade, mobile, created_at AS createdAt FROM users ORDER BY id DESC");
+    const rows = await db.all("SELECT id, full_name, school, grade, mobile, created_at FROM users ORDER BY id DESC");
+    // نگاشت صریح در جاوااسکریپت تا خروجی در SQLite و Postgres یکسان باشد
+    const users = rows.map((row) => ({
+      id: row.id,
+      fullName: row.full_name,
+      school: row.school,
+      grade: row.grade,
+      mobile: row.mobile,
+      createdAt: row.created_at,
+    }));
     res.json({ count: users.length, users });
   } catch (err) { next(err); }
 });
