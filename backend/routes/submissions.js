@@ -26,6 +26,14 @@ function validName(name) {
   return /^[\p{L}\s\-'.]{2,60}$/u.test(name);
 }
 
+function validSchoolName(name) {
+  return /^[\p{L}\s\-'.]{2,60}$/u.test(name);
+}
+
+function validGrade(grade) {
+  return /^[\p{L}\s\p{Nd}\-'.]{1,20}$/u.test(grade);
+}
+
 function meaningfulText(text) {
   const compact = text.replace(/\s+/g, "");
   return compact.length >= 10 && new Set(compact).size >= 4;
@@ -40,10 +48,12 @@ async function sendStoredFile(res, subdir, storedName, originalName) {
   file.stream.pipe(res);
 }
 
-// POST /api/submissions — ارسال پاسخ (عمومی): نام + توضیح + فایل اختیاری
+// POST /api/submissions — ارسال پاسخ (عمومی): نام + نام مدرسه + پایه + توضیح + فایل اختیاری
 router.post("/", submitLimiter, uploadSubmission, async (req, res) => {
   const contestId = Number(req.body.contest_id);
   const name = String(req.body.participant_name || "").trim().slice(0, 60);
+  const school = String(req.body.school_name || "").trim().slice(0, 60);
+  const grade = String(req.body.grade || "").trim().slice(0, 20);
   const explanation = String(req.body.explanation || "").trim().slice(0, 10000);
   const file = req.file;
 
@@ -66,6 +76,14 @@ router.post("/", submitLimiter, uploadSubmission, async (req, res) => {
   if (!validName(name)) {
     await cleanupFile();
     return res.status(400).json({ error: "نام باید فقط شامل حروف باشد و بین ۲ تا ۶۰ کاراکتر باشد" });
+  }
+  if (!validSchoolName(school)) {
+    await cleanupFile();
+    return res.status(400).json({ error: "نام مدرسه باید فقط شامل حروف باشد و بین ۲ تا ۶۰ کاراکتر باشد" });
+  }
+  if (!validGrade(grade)) {
+    await cleanupFile();
+    return res.status(400).json({ error: "پایه معتبر نیست؛ فقط حروف، رقم و فاصله مجاز است" });
   }
   if (!explanation && !file) {
     await cleanupFile();
@@ -109,11 +127,13 @@ router.post("/", submitLimiter, uploadSubmission, async (req, res) => {
     await persistUploads("submissions", file ? [file] : []);
     const result = await db.run(
       `INSERT INTO submissions
-        (contest_id, participant_name, explanation, original_name, stored_name, mime, size, viewer_hash, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        (contest_id, participant_name, school_name, grade, explanation, original_name, stored_name, mime, size, viewer_hash, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         contestId,
         name,
+        school,
+        grade,
         explanation,
         file ? file.originalname.slice(0, 180) : null,
         file ? file.filename : null,
@@ -143,7 +163,7 @@ router.post("/mine", async (req, res) => {
 
   try {
     const rows = await db.all(
-      `SELECT s.id, s.contest_id, s.participant_name, s.explanation, s.reviewed, s.ai_used,
+      `SELECT s.id, s.contest_id, s.participant_name, s.school_name, s.grade, s.explanation, s.reviewed, s.ai_used,
               s.created_at, s.original_name, s.stored_name, c.title AS contest_title
        FROM submissions s JOIN contests c ON c.id = s.contest_id
        WHERE s.viewer_hash = ?
@@ -157,6 +177,8 @@ router.post("/mine", async (req, res) => {
         contest_id: row.contest_id,
         contest_title: row.contest_title,
         participant_name: row.participant_name,
+        school_name: row.school_name,
+        grade: row.grade,
         explanation: row.explanation,
         reviewed: Boolean(row.reviewed),
         ai_used: Boolean(row.ai_used),
@@ -200,7 +222,7 @@ router.post("/:id/my-file", async (req, res) => {
 router.get("/", requireTeacher, async (req, res) => {
   try {
     const rows = await db.all(
-      `SELECT s.id, s.contest_id, s.participant_name, s.explanation, s.original_name,
+      `SELECT s.id, s.contest_id, s.participant_name, s.school_name, s.grade, s.explanation, s.original_name,
               s.stored_name, s.mime, s.size, s.reviewed, s.ai_used, s.created_at, c.title AS contest_title
        FROM submissions s JOIN contests c ON c.id = s.contest_id
        ORDER BY s.created_at DESC`
