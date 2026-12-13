@@ -1789,3 +1789,27 @@ body.light {
     linear-gradient(180deg, #e8f0fb 0%, #dbe7f7 46%, #cfe0f5 100%);
   color: var(--text);
 }
+
+/* ===== انیمیشن ظاهر شدن بخش‌ها هنگام اسکرول (نرم و یکی‌یکی از پایین به بالا) ===== */
+.reveal {
+  opacity: 0;
+  transform: translateY(36px);
+  transition:
+    opacity 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) var(--reveal-delay, 0ms),
+    transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) var(--reveal-delay, 0ms),
+    background 0.35s,
+    border-color 0.35s,
+    box-shadow 0.35s;
+  will-change: opacity, transform;
+}
+.reveal.is-visible {
+  opacity: 1;
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .reveal {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+}
