@@ -177,6 +177,8 @@ const POSTGRES_SCHEMA = `
 
   ALTER TABLE submissions ADD COLUMN IF NOT EXISTS viewer_hash TEXT;
   ALTER TABLE submissions ADD COLUMN IF NOT EXISTS ai_used BOOLEAN NOT NULL DEFAULT FALSE;
+  ALTER TABLE submissions ADD COLUMN IF NOT EXISTS school_name TEXT NOT NULL DEFAULT '';
+  ALTER TABLE submissions ADD COLUMN IF NOT EXISTS grade TEXT NOT NULL DEFAULT '';
   CREATE INDEX IF NOT EXISTS idx_contests_active ON contests(active);
   CREATE INDEX IF NOT EXISTS idx_submissions_contest ON submissions(contest_id);
   CREATE INDEX IF NOT EXISTS idx_submissions_viewer ON submissions(viewer_hash);
