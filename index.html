@@ -44,8 +44,26 @@
           <button type="button" id="themeToggle" class="nav-trigger">🌙</button>
           <span class="live-indicator"><i></i> آنلاین</span>
         </nav>
+        <button type="button" class="nav-burger" id="navBurger" aria-label="باز کردن منو" aria-expanded="false" aria-controls="mobileMenu">☰</button>
       </div>
     </header>
+
+    <!-- منوی موبایل: فقط در موبایل، آیتم‌های تخت بدون زیرمجموعه -->
+    <div class="mobile-menu" id="mobileMenu" hidden>
+      <nav aria-label="منوی موبایل">
+        <a href="#floatingBoard">📊 داشبورد و اعلامیه‌ها <span class="mm-chevron">‹</span></a>
+        <a href="#publicSection">🎯 مسابقات فعال <span class="mm-chevron">‹</span></a>
+        <a href="#guideSection">📚 راهنمای شرکت <span class="mm-chevron">‹</span></a>
+        <button type="button" data-mobile-action="my-answers">📋 پاسخ‌های من <span class="mm-chevron">‹</span></button>
+        <button type="button" data-mobile-action="refresh">🔄 بروزرسانی مسابقات <span class="mm-chevron">‹</span></button>
+        <a href="#rankingSection">🏆 رتبه‌بندی هفتگی <span class="mm-chevron">‹</span></a>
+        <a href="#announcementsSection">📢 اعلامیه‌ها <span class="mm-chevron">‹</span></a>
+        <button type="button" data-mobile-action="account">👤 ثبت‌نام / حساب کاربری <span class="mm-chevron">‹</span></button>
+        <button type="button" data-mobile-action="admin">🔐 ورود مدیر <span class="mm-chevron">‹</span></button>
+        <a href="#aboutSection">ℹ️ دربارهٔ انجمن <span class="mm-chevron">‹</span></a>
+        <button type="button" data-mobile-action="theme">🌙 تم روشن / تیره <span class="mm-chevron">‹</span></button>
+      </nav>
+    </div>
 
     <div class="page-shell">
       <!-- معرفی سایت -->
