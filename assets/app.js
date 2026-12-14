@@ -455,22 +455,91 @@ function startKeepAlive() {
   }, KEEP_ALIVE_MS);
 }
 
+/* ---------------- صفحه انتظار با انیمیشن ترمینال برنامه‌نویس ---------------- */
+let bootTypeTimer = null;
+const BOOT_TERMINAL_LINES = [
+  "> atomoc serve --watch",
+  "> connecting to backend…",
+  "> fetching contests from database…",
+  "> compiling rankings & answers…",
+  "> rendering dashboard…",
+  "> almost there…",
+];
+
+function stopBootTyping() {
+  if (bootTypeTimer) {
+    clearTimeout(bootTypeTimer);
+    bootTypeTimer = null;
+  }
+}
+
+function startBootTyping() {
+  stopBootTyping();
+  let lineIndex = 0;
+  let charIndex = 0;
+  let typing = true;
+  const tick = () => {
+    const el = document.getElementById("bootType");
+    if (!el || !document.body.contains(el)) {
+      stopBootTyping();
+      return;
+    }
+    const line = BOOT_TERMINAL_LINES[lineIndex];
+    if (typing) {
+      charIndex += 1;
+      el.textContent = line.slice(0, charIndex);
+      if (charIndex >= line.length) {
+        typing = false;
+        bootTypeTimer = setTimeout(tick, 1000);
+        return;
+      }
+      bootTypeTimer = setTimeout(tick, 40 + Math.random() * 50);
+    } else {
+      lineIndex = (lineIndex + 1) % BOOT_TERMINAL_LINES.length;
+      charIndex = 0;
+      typing = true;
+      el.textContent = "";
+      bootTypeTimer = setTimeout(tick, 250);
+    }
+  };
+  bootTypeTimer = setTimeout(tick, 350);
+}
+
 function renderBooting(seconds, note = "") {
   const total = 60;
   const progress = Math.max(0, Math.min(100, Math.round((seconds / total) * 100)));
   const faSeconds = Number(seconds).toLocaleString("fa-IR");
   const expired = note === "expired";
   $("#contestCount").textContent = expired ? "هنوز آماده نشده…" : "لطفاً چند لحظه صبر کنید…";
-  $("#contestsGrid").innerHTML = `
+
+  const grid = $("#contestsGrid");
+  // ساختار فقط یک بار ساخته می‌شود تا تایپ ترمینال هر ثانیه از نو شروع نشود
+  if (!grid.querySelector(".boot-state")) {
+    grid.innerHTML = `
     <div class="boot-state">
-      <div class="boot-counter"><span>${faSeconds}</span><small>ثانیه</small></div>
-      <div class="boot-bar"><i style="width:${progress}%"></i></div>
-      <h3>${expired ? "اطلاعات هنوز آماده نیست" : "در حال آماده‌سازی سایت…"}</h3>
-      <p>${expired
-        ? "اگر می‌خواهی از اول امتحان کنی، دوباره بارگذاری کن. اگر باز هم نیامد، ثانیه‌شمار خودش از نو شروع می‌شود."
-        : "سرور در حال بیدار شدن است؛ لطفاً صفحه را نبندید."}</p>
-      ${expired ? '<button type="button" class="btn btn-primary" data-action="retry-load">🔄 بارگذاری دوباره</button>' : ""}
+      <div class="boot-counter"><span>۰</span><small>ثانیه</small></div>
+      <div class="boot-bar"><i style="width:0%"></i></div>
+      <div class="boot-terminal" aria-hidden="true">
+        <div class="boot-terminal-bar"><i></i><i></i><i></i></div>
+        <code class="boot-terminal-code"><span id="bootType"></span><b class="boot-cursor">▊</b></code>
+      </div>
+      <h3>در حال آماده‌سازی سایت…</h3>
+      <p>سرور در حال بیدار شدن است؛ لطفاً صفحه را نبندید.</p>
+      <button type="button" class="btn btn-primary" data-action="retry-load" hidden>🔄 بارگذاری دوباره</button>
     </div>`;
+    startBootTyping();
+  }
+
+  const state = grid.querySelector(".boot-state");
+  if (!state) return;
+  state.querySelector(".boot-counter span").textContent = faSeconds;
+  state.querySelector(".boot-bar i").style.width = `${progress}%`;
+  state.querySelector("h3").textContent = expired ? "اطلاعات هنوز آماده نیست" : "در حال آماده‌سازی سایت…";
+  state.querySelector("p").textContent = expired
+    ? "اگر می‌خواهی از اول امتحان کنی، دوباره بارگذاری کن. اگر باز هم نیامد، ثانیه‌شمار خودش از نو شروع می‌شود."
+    : "سرور در حال بیدار شدن است؛ لطفاً صفحه را نبندید.";
+  const retry = state.querySelector('[data-action="retry-load"]');
+  if (retry) retry.hidden = !expired;
 }
 
 function renderOffline() {
@@ -1827,6 +1896,61 @@ if (themeBtn) {
     themeBtn.textContent = isLight ? "☀️" : "🌙";
   });
 }
+
+/* ---------------- منوی موبایل (هدر ☰ فقط در موبایل) ---------------- */
+(function setupMobileMenu() {
+  const burger = $("#navBurger");
+  const menu = $("#mobileMenu");
+  const header = document.querySelector(".site-header");
+  if (!burger || !menu) return;
+
+  const close = () => {
+    menu.hidden = true;
+    burger.setAttribute("aria-expanded", "false");
+    document.body.classList.remove("menu-open");
+  };
+  const open = () => {
+    if (header) menu.style.top = `${Math.max(0, header.getBoundingClientRect().bottom)}px`;
+    menu.hidden = false;
+    burger.setAttribute("aria-expanded", "true");
+    document.body.classList.add("menu-open");
+  };
+
+  burger.addEventListener("click", (event) => {
+    event.stopPropagation();
+    if (menu.hidden) open();
+    else close();
+  });
+
+  // آیتم‌های اکشن، همان دکمه‌های هدر دسکتاپ را فعال می‌کنند
+  const actionMap = {
+    "my-answers": "#myAnswersBtn",
+    refresh: "#refreshBtn",
+    account: "#accountBtn",
+    admin: "#headerLoginBtn",
+    theme: "#themeToggle",
+  };
+
+  menu.addEventListener("click", (event) => {
+    const action = event.target.closest("[data-mobile-action]");
+    if (action) {
+      const target = $(actionMap[action.dataset.mobileAction] || "");
+      if (target) target.click();
+      close();
+      return;
+    }
+    // لینک‌های اسکرولی خودشان منو را می‌بندند
+    if (event.target.closest("a")) close();
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !menu.hidden) close();
+  });
+  window.addEventListener("resize", () => {
+    // اگر کاربر از موبایل به لپ‌تاپ رفت، منو جمع شود
+    if (window.innerWidth > 760 && !menu.hidden) close();
+  });
+})();
 $("#accountCloseBtn").addEventListener("click", () => $("#accountModal").hidden = true);
 $("#accountModal").addEventListener("click", (event) => { if (event.target.id === "accountModal") $("#accountModal").hidden = true; });
 $("#deleteAccountBtn").addEventListener("click", async () => {
