@@ -510,9 +510,11 @@ function renderBooting(seconds, note = "") {
   const progress = Math.max(0, Math.min(100, Math.round((seconds / total) * 100)));
   const faSeconds = Number(seconds).toLocaleString("fa-IR");
   const expired = note === "expired";
-  $("#contestCount").textContent = expired ? "هنوز آماده نشده…" : "لطفاً چند لحظه صبر کنید…";
+  const countEl = $("#contestCount");
+  if (countEl) countEl.textContent = expired ? "هنوز آماده نشده…" : "لطفاً چند لحظه صبر کنید…";
 
   const grid = $("#contestsGrid");
+  if (!grid) return;
   // ساختار فقط یک بار ساخته می‌شود تا تایپ ترمینال هر ثانیه از نو شروع نشود
   if (!grid.querySelector(".boot-state")) {
     grid.innerHTML = `
@@ -532,12 +534,18 @@ function renderBooting(seconds, note = "") {
 
   const state = grid.querySelector(".boot-state");
   if (!state) return;
-  state.querySelector(".boot-counter span").textContent = faSeconds;
-  state.querySelector(".boot-bar i").style.width = `${progress}%`;
-  state.querySelector("h3").textContent = expired ? "اطلاعات هنوز آماده نیست" : "در حال آماده‌سازی سایت…";
-  state.querySelector("p").textContent = expired
-    ? "اگر می‌خواهی از اول امتحان کنی، دوباره بارگذاری کن. اگر باز هم نیامد، ثانیه‌شمار خودش از نو شروع می‌شود."
-    : "سرور در حال بیدار شدن است؛ لطفاً صفحه را نبندید.";
+  const apply = (selector, fn) => {
+    const el = state.querySelector(selector);
+    if (el) fn(el);
+  };
+  apply(".boot-counter span", (el) => { el.textContent = faSeconds; });
+  apply(".boot-bar i", (el) => { el.style.width = `${progress}%`; });
+  apply("h3", (el) => { el.textContent = expired ? "اطلاعات هنوز آماده نیست" : "در حال آماده‌سازی سایت…"; });
+  apply("p", (el) => {
+    el.textContent = expired
+      ? "اگر می‌خواهی از اول امتحان کنی، دوباره بارگذاری کن. اگر باز هم نیامد، ثانیه‌شمار خودش از نو شروع می‌شود."
+      : "سرور در حال بیدار شدن است؛ لطفاً صفحه را نبندید.";
+  });
   const retry = state.querySelector('[data-action="retry-load"]');
   if (retry) retry.hidden = !expired;
 }
