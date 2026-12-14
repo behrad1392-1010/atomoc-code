@@ -1775,24 +1775,152 @@ input[type="file"] {
 body::after { content: "✦    ✧    ·    ⌘    ◇    ✧    ·    ✦    ·    ◇    ⌘    ✦    ·    ✧    ·    ◇    ✦"; position: fixed; inset: auto 0 0; height: 100vh; pointer-events: none; z-index: 0; color: rgba(105,178,255,.16); font-size: clamp(20px, 3vw, 38px); letter-spacing: 8vw; line-height: 30vh; text-align: center; animation: atomic-float 16s ease-in-out infinite alternate; white-space: pre-wrap; }
 @keyframes atomic-float { from { transform: translate3d(-12px, 12px, 0) rotate(-2deg); opacity: .45; } to { transform: translate3d(16px, -18px, 0) rotate(3deg); opacity: .9; } }
 
-/* تم روشن برای سایت */
+/* ================= تم روشن — پالت و اصلاح رنگ همه بخش‌ها ================= */
 body.light {
-  --bg: #eef3fb;
+  --bg: #f2f6fd;
   --surface: #ffffff;
-  --surface-2: #f4f8ff;
-  --surface-3: rgba(30, 60, 120, 0.08);
-  --border: #c3d4ea;
-  --border-soft: rgba(30, 60, 120, 0.15);
-  --text: #12233f;
-  --muted: #41587a;
-  --dim: #6b7f9c;
-  --field-bg: #f7faff;
+  --surface-2: #f7faff;
+  --surface-3: rgba(37, 99, 235, 0.08);
+  --border: #c9d8ef;
+  --border-soft: rgba(37, 99, 235, 0.18);
+  --blue: #2563eb;
+  --blue-dark: #1d4fd8;
+  --teal: #0d7490;
+  --green: #16a34a;
+  --red: #dc2626;
+  --text: #0f2138;
+  --muted: #3a5170;
+  --dim: #5b7196;
+  --field-bg: #f4f8ff;
   background:
-    radial-gradient(1100px 540px at 86% -8%, rgba(120, 170, 255, 0.55), transparent 62%),
-    radial-gradient(900px 520px at -12% 28%, rgba(90, 140, 220, 0.45), transparent 58%),
-    linear-gradient(180deg, #e8f0fb 0%, #dbe7f7 46%, #cfe0f5 100%);
+    radial-gradient(1100px 540px at 86% -8%, rgba(140, 185, 255, 0.35), transparent 62%),
+    radial-gradient(900px 520px at -12% 28%, rgba(110, 160, 240, 0.22), transparent 58%),
+    linear-gradient(180deg, #f7faff 0%, #eef4fd 46%, #e7effb 100%);
   color: var(--text);
 }
+body.light ::selection { background: rgba(37, 99, 235, 0.22); }
+body.light ::-webkit-scrollbar-thumb { background: #b9c9e4; }
+body.light::after { color: rgba(37, 99, 235, 0.13); }
+
+/* هدر */
+body.light .site-header {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.94), rgba(255, 255, 255, 0.78));
+  border-bottom-color: rgba(37, 99, 235, 0.14);
+  box-shadow: 0 10px 30px rgba(20, 50, 100, 0.08);
+}
+body.light .brand-text strong { color: var(--text); }
+body.light .nav-trigger:hover,
+body.light .nav-trigger[aria-expanded="true"] { color: var(--blue-dark); }
+body.light .nav-menu {
+  background: rgba(255, 255, 255, 0.98);
+  border-color: rgba(37, 99, 235, 0.22);
+  box-shadow: 0 22px 50px rgba(20, 50, 100, 0.16);
+}
+body.light .nav-menu button:hover { color: var(--blue-dark); }
+
+/* برد شناور آمار */
+body.light .floating-board {
+  background:
+    radial-gradient(120% 170% at 100% 0%, rgba(78, 156, 255, 0.16), transparent 56%),
+    linear-gradient(160deg, rgba(255, 255, 255, 0.96), rgba(240, 246, 255, 0.97));
+  border-color: rgba(37, 99, 235, 0.22);
+  box-shadow: 0 26px 60px rgba(20, 50, 100, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+body.light .stat-tile {
+  background: rgba(255, 255, 255, 0.85);
+  border-color: rgba(37, 99, 235, 0.16);
+}
+body.light .stat-body strong,
+body.light .stat-body strong#statWeek { color: var(--text); }
+body.light .board-announcements-head h3 { color: var(--text); }
+body.light .board-announcements .announcement-card {
+  background: rgba(255, 255, 255, 0.92);
+  border-color: rgba(37, 99, 235, 0.18);
+}
+
+/* کارت‌های اعلامیه */
+body.light .announcement-card { box-shadow: 0 8px 18px rgba(20, 50, 100, 0.1); }
+body.light .announcement-card h3 { color: var(--text); }
+
+/* راهنما */
+body.light .guide-card {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.97), rgba(244, 248, 255, 0.98));
+  border-color: rgba(37, 99, 235, 0.18);
+  box-shadow: 0 12px 26px rgba(20, 50, 100, 0.1);
+}
+body.light .guide-card h3 { color: var(--text); }
+
+/* درباره */
+body.light .about-card {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.97), rgba(244, 248, 255, 0.98));
+  border-color: rgba(37, 99, 235, 0.18);
+  box-shadow: 0 18px 40px rgba(20, 50, 100, 0.12);
+}
+body.light .about-main .about-lead,
+body.light .about-subtitle,
+body.light .about-goal h3,
+body.light .about-panel h3 { color: var(--text); }
+body.light .about-panel {
+  background: rgba(255, 255, 255, 0.92);
+  border-color: rgba(37, 99, 235, 0.16);
+}
+body.light .about-slogan { color: var(--blue-dark) !important; }
+body.light .about-members span { color: var(--blue-dark); }
+
+/* حالت خالی، تگ‌ها و فایل‌ها */
+body.light .empty-state {
+  background: rgba(255, 255, 255, 0.75);
+  border-color: #a9c1e4;
+}
+body.light .tag {
+  background: #e8f1ff;
+  color: #2c5f9e;
+}
+body.light .file-link:hover { background: #e8f1ff; }
+body.light input[type="file"] {
+  background: #f4f8ff;
+  color: var(--text);
+}
+
+/* ورودی‌ها: متن سفید روی زمینه روشن حذف شد */
+body.light input,
+body.light select,
+body.light textarea { color: var(--text); }
+
+/* پنل‌ها، آیتم‌ها و toast */
+body.light .admin-section {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(244, 248, 255, 0.97));
+}
+body.light .admin-item,
+body.light .submission-item,
+body.light .my-answer-item,
+body.light .toast { background: #ffffff; }
+body.light .toast { box-shadow: 0 12px 30px rgba(20, 50, 100, 0.16); }
+body.light .toast.success { color: #15803d; }
+body.light .toast.error { color: #c22a24; }
+body.light .form-message.success { color: #15803d; }
+body.light .form-message.error { color: #c22a24; }
+
+/* دکمه‌ها */
+body.light .btn-ghost:hover { color: var(--blue-dark); }
+body.light .btn-danger-ghost,
+body.light .btn-ai { color: #cf3b32; }
+body.light .btn-ai:hover { color: #b52e26; }
+
+/* مودال */
+body.light .modal { background: rgba(12, 28, 56, 0.5); }
+body.light .modal-card { box-shadow: 0 24px 60px rgba(12, 28, 56, 0.28); }
+
+/* کارت مسابقه، اسکلتون و رتبه‌بندی */
+body.light .contest-card:hover {
+  background: #f7faff;
+  border-color: var(--blue);
+  box-shadow: 0 14px 30px rgba(37, 99, 235, 0.18);
+}
+body.light .skeleton {
+  background: linear-gradient(100deg, #e6edf9 30%, #f6f9ff 50%, #e6edf9 70%);
+}
+body.light .ranking-contest-label { color: #1f66cc; }
 
 /* ===== انیمیشن ظاهر شدن بخش‌ها هنگام اسکرول (نرم و یکی‌یکی از پایین به بالا) ===== */
 .reveal {
