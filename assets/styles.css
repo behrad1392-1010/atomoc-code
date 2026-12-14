@@ -972,6 +972,63 @@ input[type="file"] {
 .boot-state .btn {
   margin-top: 4px;
 }
+.boot-state .btn[hidden] {
+  display: none;
+}
+
+/* ترمینال برنامه‌نویس در صفحه انتظار */
+.boot-terminal {
+  width: min(430px, 100%);
+  direction: ltr;
+  text-align: left;
+  background: #050b14;
+  border: 1px solid rgba(78, 156, 255, 0.28);
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: inset 0 0 26px rgba(78, 156, 255, 0.07);
+}
+.boot-terminal-bar {
+  display: flex;
+  gap: 6px;
+  padding: 9px 12px;
+  background: rgba(255, 255, 255, 0.06);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+.boot-terminal-bar i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #ff5f57;
+}
+.boot-terminal-bar i:nth-child(2) {
+  background: #febc2e;
+}
+.boot-terminal-bar i:nth-child(3) {
+  background: #28c840;
+}
+.boot-terminal-code {
+  display: block;
+  margin: 0;
+  padding: 13px 15px;
+  min-height: 78px;
+  font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+  font-size: 0.8rem;
+  line-height: 1.9;
+  color: #7ee787;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.boot-cursor {
+  color: #7ee787;
+  font-style: normal;
+  animation: cursorBlink 0.9s steps(1) infinite;
+}
+@keyframes cursorBlink {
+  50% { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .boot-cursor { animation: none; }
+}
 
 /* ---------------- رتبهبندی هفتگی ---------------- */
 .ranking-meta {
@@ -1294,6 +1351,83 @@ input[type="file"] {
 .nav-menu button:hover {
   background: rgba(78, 156, 255, 0.14);
   color: #fff;
+}
+
+/* ---------------- دکمه ☰ و منوی موبایل ---------------- */
+.nav-burger {
+  display: none;
+  font-family: inherit;
+  font-size: 1.15rem;
+  line-height: 1;
+  color: var(--muted);
+  background: rgba(78, 156, 255, 0.07);
+  border: 1px solid rgba(78, 156, 255, 0.2);
+  border-radius: 10px;
+  padding: 9px 13px;
+  cursor: pointer;
+  transition: all 0.22s;
+}
+.nav-burger:hover {
+  color: #fff;
+  background: rgba(78, 156, 255, 0.16);
+  border-color: rgba(78, 156, 255, 0.4);
+}
+.mobile-menu {
+  position: fixed;
+  top: 60px;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 45;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  background: rgba(6, 15, 29, 0.985);
+  border-top: 1px solid rgba(78, 156, 255, 0.25);
+  animation: mobileMenuIn 0.22s ease;
+}
+.mobile-menu[hidden] {
+  display: none;
+}
+.mobile-menu nav {
+  display: grid;
+  padding: 4px 0 30px;
+}
+.mobile-menu a,
+.mobile-menu button {
+  font-family: inherit;
+  font-size: 0.95rem;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 15px 20px;
+  border: 0;
+  border-bottom: 1px solid rgba(78, 156, 255, 0.13);
+  background: transparent;
+  cursor: pointer;
+  text-align: right;
+  text-decoration: none;
+  transition: background 0.16s, color 0.16s;
+}
+.mobile-menu a:hover,
+.mobile-menu button:hover,
+.mobile-menu a:active,
+.mobile-menu button:active {
+  background: rgba(78, 156, 255, 0.13);
+  color: #fff;
+}
+.mobile-menu .mm-chevron {
+  color: var(--dim);
+  font-size: 1.2rem;
+  line-height: 1;
+}
+body.menu-open {
+  overflow: hidden;
+}
+@keyframes mobileMenuIn {
+  from { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 1; transform: none; }
 }
 @keyframes menuIn {
   from { opacity: 0; transform: translateY(-5px); }
@@ -1697,9 +1831,17 @@ input[type="file"] {
 }
 @media screen and (max-width: 760px) {
   .header-inner {
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
+    justify-content: space-between;
     gap: 8px;
     padding: 9px 14px;
+  }
+  .nav-burger {
+    display: inline-flex;
+    align-items: center;
+  }
+  .header-nav {
+    display: none;
   }
   .hero {
     padding: 52px 0 30px;
@@ -1710,25 +1852,6 @@ input[type="file"] {
   .about-card {
     padding: 18px;
     gap: 16px;
-  }
-  .header-nav {
-    width: 100%;
-    justify-content: space-between;
-    gap: 6px;
-    position: relative;
-  }
-  .nav-dropdown {
-    position: static;
-  }
-  .nav-trigger {
-    font-size: 0.76rem;
-    padding: 7px 10px;
-  }
-  .nav-menu {
-    inset-inline: 0;
-    width: 100%;
-    min-width: 0;
-    top: calc(100% + 6px);
   }
   .floating-board {
     padding: 15px;
@@ -1817,6 +1940,35 @@ body.light .nav-menu {
   box-shadow: 0 22px 50px rgba(20, 50, 100, 0.16);
 }
 body.light .nav-menu button:hover { color: var(--blue-dark); }
+body.light .nav-burger {
+  color: var(--text);
+  background: rgba(37, 99, 235, 0.07);
+  border-color: rgba(37, 99, 235, 0.28);
+}
+body.light .nav-burger:hover {
+  color: var(--blue-dark);
+  background: rgba(37, 99, 235, 0.14);
+  border-color: rgba(37, 99, 235, 0.45);
+}
+body.light .mobile-menu {
+  background: rgba(255, 255, 255, 0.985);
+  border-top-color: var(--border);
+}
+body.light .mobile-menu a,
+body.light .mobile-menu button {
+  color: var(--text);
+  border-bottom-color: #e7edf7;
+}
+body.light .mobile-menu a:hover,
+body.light .mobile-menu button:hover,
+body.light .mobile-menu a:active,
+body.light .mobile-menu button:active {
+  background: #eef4ff;
+  color: var(--blue-dark);
+}
+body.light .mobile-menu .mm-chevron {
+  color: var(--dim);
+}
 
 /* برد شناور آمار */
 body.light .floating-board {
