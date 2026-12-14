@@ -1880,3 +1880,5 @@ async function init() {
 }
 
 init();
+
+// build refresh: forces GitHub Pages to redeploy assets/app.js
