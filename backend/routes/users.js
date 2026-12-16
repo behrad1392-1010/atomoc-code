@@ -21,6 +21,14 @@ async function verifyPassword(password, stored) {
   return expected.length === actual.length && crypto.timingSafeEqual(expected, actual);
 }
 
+// شمارش عمومی کاربران ثبت‌نامی (برای داشبورد)
+router.get("/count", async (req, res, next) => {
+  try {
+    const row = await db.get("SELECT COUNT(*) AS count FROM users");
+    res.json({ count: Number(row?.count || row?.["COUNT(*)"] || 0) });
+  } catch (err) { next(err); }
+});
+
 router.post("/register", async (req, res, next) => {
   try {
     const fullName = String(req.body?.fullName || "").trim();
