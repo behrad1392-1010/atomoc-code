@@ -5,6 +5,7 @@ const state = {
   currentUser: null,
   contests: [],
   contestStats: { participants: 0 },
+  registeredUsers: 0,
   ranking: null,
   adminContests: [],
   submissions: [],
@@ -583,6 +584,7 @@ async function boot() {
     await loadContests(false);
     await loadRankingPublic();
     await loadAnnouncementsPublic();
+    await loadRegisteredUsersCount();
   })();
 
   bootTimer = setInterval(() => {
@@ -753,6 +755,16 @@ async function loadAnnouncementsPublic() {
   }
 }
 
+async function loadRegisteredUsersCount() {
+  try {
+    const data = await api("/users/count");
+    state.registeredUsers = Number(data?.count || 0);
+  } catch (_) {
+    // اگر بک‌اند قدیمی باشد این آمار نمایش داده نمی‌شود
+  }
+  updateDashboardStats();
+}
+
 function resetAnnouncementForm() {
   $("#announcementForm").reset();
   $("#announcementId").value = "";
@@ -885,6 +897,8 @@ function updateDashboardStats() {
   if (active) active.textContent = faNumber(contests.length);
   const people = $("#statParticipants");
   if (people) people.textContent = faNumber(participants);
+  const registered = $("#statRegisteredUsers");
+  if (registered) registered.textContent = faNumber(state.registeredUsers || 0);
   const week = $("#statWeek");
   if (week) {
     week.textContent = state.ranking && state.ranking.week_start
@@ -1853,24 +1867,52 @@ document.addEventListener("submit", async (event) => {
 });
 
 /* header dropdown menus */
-function closeHeaderMenus(exceptMenu) {
-  $$(".nav-trigger").forEach((trigger) => {
+function closeHeaderMenu(menu, trigger, immediate = false) {
+  if (!menu) return;
+  if (trigger) trigger.setAttribute("aria-expanded", "false");
+  if (menu.hidden && !menu.classList.contains("is-open")) return;
+  menu.classList.remove("is-open");
+  const hide = () => { if (!menu.classList.contains("is-open")) menu.hidden = true; };
+  if (immediate || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    menu.hidden = true;
+    return;
+  }
+  const onEnd = (event) => {
+    if (event.target !== menu || event.propertyName !== "opacity") return;
+    menu.removeEventListener("transitionend", onEnd);
+    hide();
+  };
+  menu.addEventListener("transitionend", onEnd);
+  setTimeout(hide, 260);
+}
+
+function openHeaderMenu(menu, trigger) {
+  if (!menu) return;
+  menu.hidden = false;
+  // دو فریم تا مرورگر حالت بسته را ثبت کند و ترنزیشن باز شدن اجرا شود
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => menu.classList.add("is-open"));
+  });
+  if (trigger) trigger.setAttribute("aria-expanded", "true");
+}
+
+function closeHeaderMenus(exceptMenu, immediate = false) {
+  $$(".nav-trigger[data-dropdown]").forEach((trigger) => {
     const menu = document.getElementById(`menu-${trigger.dataset.dropdown}`);
     if (!menu || menu === exceptMenu) return;
-    menu.hidden = true;
-    trigger.setAttribute("aria-expanded", "false");
+    closeHeaderMenu(menu, trigger, immediate);
   });
 }
 
-$$(".nav-trigger").forEach((trigger) => {
+$$(".nav-trigger[data-dropdown]").forEach((trigger) => {
   const menu = document.getElementById(`menu-${trigger.dataset.dropdown}`);
   if (!menu) return;
   trigger.addEventListener("click", (event) => {
     event.stopPropagation();
-    const willOpen = menu.hidden;
-    closeHeaderMenus();
-    menu.hidden = !willOpen;
-    trigger.setAttribute("aria-expanded", String(willOpen));
+    const willOpen = !menu.classList.contains("is-open");
+    closeHeaderMenus(menu);
+    if (willOpen) openHeaderMenu(menu, trigger);
+    else closeHeaderMenu(menu, trigger);
   });
 });
 
@@ -1911,23 +1953,59 @@ if (themeBtn) {
   const menu = $("#mobileMenu");
   const header = document.querySelector(".site-header");
   if (!burger || !menu) return;
+  let closeTimer = null;
 
-  const close = () => {
+  const finishClose = () => {
     menu.hidden = true;
+    menu.classList.remove("is-open", "is-closing");
+    burger.classList.remove("is-open");
     burger.setAttribute("aria-expanded", "false");
+    burger.setAttribute("aria-label", "باز کردن منو");
     document.body.classList.remove("menu-open");
   };
+
+  const close = (immediate = false) => {
+    if (menu.hidden && !menu.classList.contains("is-open")) return;
+    if (closeTimer) { clearTimeout(closeTimer); closeTimer = null; }
+    burger.setAttribute("aria-expanded", "false");
+    burger.setAttribute("aria-label", "باز کردن منو");
+    burger.classList.remove("is-open");
+    document.body.classList.remove("menu-open");
+    if (immediate || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      finishClose();
+      return;
+    }
+    menu.classList.remove("is-open");
+    menu.classList.add("is-closing");
+    const onEnd = (event) => {
+      if (event.target !== menu || event.propertyName !== "opacity") return;
+      menu.removeEventListener("transitionend", onEnd);
+      if (closeTimer) { clearTimeout(closeTimer); closeTimer = null; }
+      finishClose();
+    };
+    menu.addEventListener("transitionend", onEnd);
+    closeTimer = setTimeout(() => { finishClose(); closeTimer = null; }, 320);
+  };
+
   const open = () => {
+    if (closeTimer) { clearTimeout(closeTimer); closeTimer = null; }
     if (header) menu.style.top = `${Math.max(0, header.getBoundingClientRect().bottom)}px`;
     menu.hidden = false;
+    menu.classList.remove("is-closing");
+    // دو فریم تا حالت اولیه ثبت شود و ترنزیشن باز شدن دیده شود
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => menu.classList.add("is-open"));
+    });
+    burger.classList.add("is-open");
     burger.setAttribute("aria-expanded", "true");
+    burger.setAttribute("aria-label", "بستن منو");
     document.body.classList.add("menu-open");
   };
 
   burger.addEventListener("click", (event) => {
     event.stopPropagation();
-    if (menu.hidden) open();
-    else close();
+    if (menu.classList.contains("is-open")) close();
+    else open();
   });
 
   // آیتم‌های اکشن، همان دکمه‌های هدر دسکتاپ را فعال می‌کنند
@@ -1943,8 +2021,9 @@ if (themeBtn) {
     const action = event.target.closest("[data-mobile-action]");
     if (action) {
       const target = $(actionMap[action.dataset.mobileAction] || "");
-      if (target) target.click();
       close();
+      // کمی تاخیر تا انیمیشن بسته شدن دیده شود
+      setTimeout(() => { if (target) target.click(); }, 140);
       return;
     }
     // لینک‌های اسکرولی خودشان منو را می‌بندند
@@ -1952,11 +2031,11 @@ if (themeBtn) {
   });
 
   document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && !menu.hidden) close();
+    if (event.key === "Escape" && menu.classList.contains("is-open")) close();
   });
   window.addEventListener("resize", () => {
     // اگر کاربر از موبایل به لپ‌تاپ رفت، منو جمع شود
-    if (window.innerWidth > 760 && !menu.hidden) close();
+    if (window.innerWidth > 760 && (menu.classList.contains("is-open") || !menu.hidden)) close(true);
   });
 })();
 $("#accountCloseBtn").addEventListener("click", () => $("#accountModal").hidden = true);
