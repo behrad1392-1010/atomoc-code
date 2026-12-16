@@ -2894,12 +2894,105 @@ body.light .boot-counter span {
   color: transparent;
 }
 
+/* ---------- بک‌گراند برنامه‌نویسی (ملایم و توجه‌گیر) ---------- */
+.code-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  contain: layout style paint;
+}
+.code-bg-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(78, 156, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(78, 156, 255, 0.035) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(ellipse 75% 70% at 50% 35%, #000 30%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 75% 70% at 50% 35%, #000 30%, transparent 100%);
+}
+.code-bg-grid::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(700px 300px at 15% 20%, rgba(78, 156, 255, 0.1), transparent 70%),
+    radial-gradient(600px 260px at 85% 70%, rgba(71, 199, 216, 0.08), transparent 72%);
+}
+.code-token {
+  position: absolute;
+  font-family: ui-monospace, "Cascadia Code", "Consolas", monospace;
+  font-size: clamp(0.78rem, 1.3vw, 1.05rem);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.5px;
+  color: rgba(139, 190, 255, 0.16);
+  text-shadow: 0 0 18px rgba(78, 156, 255, 0.18);
+  white-space: nowrap;
+  user-select: none;
+  animation: codeFloat var(--dur, 18s) ease-in-out infinite;
+  animation-delay: var(--delay, 0s);
+  transform: translate3d(0, 0, 0);
+}
+.code-token.t-teal { color: rgba(71, 199, 216, 0.15); text-shadow: 0 0 18px rgba(71, 199, 216, 0.16); }
+.code-token.t-dim { color: rgba(160, 185, 220, 0.11); text-shadow: none; }
+.code-token.t-glow {
+  color: rgba(120, 180, 255, 0.22);
+  text-shadow: 0 0 24px rgba(78, 156, 255, 0.35), 0 0 6px rgba(78, 156, 255, 0.2);
+}
+@keyframes codeFloat {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(var(--rot, 0deg)); }
+  25% { transform: translate3d(8px, -14px, 0) rotate(var(--rot, 0deg)); }
+  50% { transform: translate3d(-6px, -26px, 0) rotate(var(--rot, 0deg)); }
+  75% { transform: translate3d(10px, -10px, 0) rotate(var(--rot, 0deg)); }
+}
+/* یک خط اسکن خیلی ملایم */
+.code-bg-scan {
+  position: absolute;
+  top: -20%;
+  left: 0;
+  right: 0;
+  height: 180px;
+  background: linear-gradient(180deg, transparent, rgba(78, 156, 255, 0.035), transparent);
+  animation: codeScan 14s linear infinite;
+}
+@keyframes codeScan {
+  from { transform: translateY(-20vh); }
+  to { transform: translateY(120vh); }
+}
+
+/* تم روشن */
+body.light .code-bg-grid {
+  background-image:
+    linear-gradient(rgba(37, 99, 235, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(37, 99, 235, 0.045) 1px, transparent 1px);
+}
+body.light .code-bg-grid::after {
+  background:
+    radial-gradient(700px 300px at 15% 20%, rgba(37, 99, 235, 0.08), transparent 70%),
+    radial-gradient(600px 260px at 85% 70%, rgba(13, 116, 144, 0.07), transparent 72%);
+}
+body.light .code-token { color: rgba(37, 99, 235, 0.13); text-shadow: 0 0 18px rgba(37, 99, 235, 0.1); }
+body.light .code-token.t-teal { color: rgba(13, 116, 144, 0.13); text-shadow: none; }
+body.light .code-token.t-dim { color: rgba(71, 95, 130, 0.1); }
+body.light .code-token.t-glow { color: rgba(37, 99, 235, 0.18); text-shadow: 0 0 22px rgba(37, 99, 235, 0.16); }
+body.light .code-bg-scan { background: linear-gradient(180deg, transparent, rgba(37, 99, 235, 0.04), transparent); }
+
+@media (max-width: 760px) {
+  .code-token { font-size: 0.72rem; opacity: 0.85; }
+  .code-bg-grid { background-size: 36px 36px; }
+}
+
 /* ---------- احترام به ترجیح کاهش حرکت ---------- */
 @media (prefers-reduced-motion: reduce) {
   .brand-icon,
   .modal-card,
   .toast,
-  .hero-badge {
+  .hero-badge,
+  .code-token,
+  .code-bg-scan {
     animation: none !important;
   }
   .btn-primary::after {
