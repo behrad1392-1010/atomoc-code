@@ -17,11 +17,12 @@ const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
 const VIEWER_KEY = "atomic_viewer_token";
 
-// اعمال تم ذخیره‌شده (روشن/تیره)
+// اعمال تم ذخیره‌شده (پیش‌فرض روشن)
 (function applySavedTheme() {
-  if (localStorage.getItem("theme") === "light") {
-    document.body.classList.add("light");
-  }
+  const saved = localStorage.getItem("theme");
+  const light = saved ? saved === "light" : true;
+  document.body.classList.toggle("light", light);
+  document.documentElement.style.colorScheme = light ? "light" : "dark";
 })();
 
 /** شناسه خصوصی این مرورگر برای اینکه شرکتکننده پاسخهای خودش را ببیند */
@@ -404,6 +405,52 @@ function setupScrollReveal() {
       });
     });
   });
+}
+
+/* ------------------------- بک‌گراند برنامه‌نویسی ------------------------- */
+function setupCodeBackground() {
+  if (document.querySelector(".code-bg")) return;
+  const wrap = document.createElement("div");
+  wrap.className = "code-bg";
+  wrap.setAttribute("aria-hidden", "true");
+
+  const grid = document.createElement("div");
+  grid.className = "code-bg-grid";
+  wrap.appendChild(grid);
+
+  const scan = document.createElement("div");
+  scan.className = "code-bg-scan";
+  wrap.appendChild(scan);
+
+  const tokens = [
+    { t: "</>", x: 6, y: 12, r: -8, dur: 16, delay: 0, c: "t-glow" },
+    { t: "const", x: 82, y: 16, r: 6, dur: 20, delay: -4, c: "" },
+    { t: "{ }", x: 14, y: 34, r: 10, dur: 18, delay: -7, c: "t-teal" },
+    { t: "=>", x: 74, y: 38, r: -12, dur: 15, delay: -2, c: "t-glow" },
+    { t: "0101", x: 90, y: 52, r: 0, dur: 22, delay: -9, c: "t-dim" },
+    { t: "function()", x: 5, y: 58, r: -4, dur: 21, delay: -5, c: "" },
+    { t: "npm run dev", x: 72, y: 66, r: 4, dur: 24, delay: -11, c: "t-dim" },
+    { t: "<div/>", x: 22, y: 76, r: 8, dur: 19, delay: -3, c: "t-teal" },
+    { t: "git push", x: 84, y: 82, r: -6, dur: 23, delay: -8, c: "t-dim" },
+    { t: "while(true)", x: 10, y: 88, r: -3, dur: 20, delay: -13, c: "" },
+    { t: "[]", x: 52, y: 10, r: 12, dur: 17, delay: -6, c: "t-teal" },
+    { t: "0xFF", x: 46, y: 84, r: -10, dur: 19, delay: -1, c: "t-glow" },
+  ];
+
+  tokens.forEach((item) => {
+    const el = document.createElement("span");
+    el.className = `code-token ${item.c || ""}`.trim();
+    el.textContent = item.t;
+    el.style.left = item.x + "%";
+    el.style.top = item.y + "%";
+    el.style.setProperty("--rot", item.r + "deg");
+    el.style.setProperty("--dur", item.dur + "s");
+    el.style.setProperty("--delay", item.delay + "s");
+    wrap.appendChild(el);
+  });
+
+  // پشت همه‌چیز ولی جلوی پس‌زمینه body
+  document.body.prepend(wrap);
 }
 
 /* ------------------------- آماده‌سازی اتصال ------------------------- */
@@ -1940,10 +1987,13 @@ $("#descriptionModal").addEventListener("click", (event) => {
 $("#accountBtn").addEventListener("click", showAccountModal);
 const themeBtn = $("#themeToggle");
 if (themeBtn) {
+  const syncThemeBtn = () => { themeBtn.textContent = document.body.classList.contains("light") ? "☀️" : "🌙"; };
+  syncThemeBtn();
   themeBtn.addEventListener("click", () => {
     const isLight = document.body.classList.toggle("light");
     localStorage.setItem("theme", isLight ? "light" : "dark");
-    themeBtn.textContent = isLight ? "☀️" : "🌙";
+    document.documentElement.style.colorScheme = isLight ? "light" : "dark";
+    syncThemeBtn();
   });
 }
 
@@ -2082,6 +2132,7 @@ async function restoreAdminSession() {
 }
 
 async function init() {
+  setupCodeBackground();
   initAllJalaliGroups();
   setupScrollReveal();
   await boot();
