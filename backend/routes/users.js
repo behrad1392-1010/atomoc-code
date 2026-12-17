@@ -65,6 +65,17 @@ router.delete("/me", requireUser, async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
+router.delete("/admin/:id", requireTeacher, async (req, res, next) => {
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isFinite(id) || id <= 0) return res.status(400).json({ error: "شناسه نامعتبر است." });
+    const user = await db.get("SELECT id FROM users WHERE id = ?", [id]);
+    if (!user) return res.status(404).json({ error: "کاربر پیدا نشد." });
+    await db.run("DELETE FROM users WHERE id = ?", [id]);
+    res.json({ ok: true });
+  } catch (err) { next(err); }
+});
+
 router.get("/admin", requireTeacher, async (req, res, next) => {
   try {
     const rows = await db.all("SELECT id, full_name, school, grade, mobile, created_at FROM users ORDER BY id DESC");
