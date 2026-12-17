@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>آموزش‌ها | انجمن برنامه‌نویسی مدرسه انرژی اتمی بندرعباس</title>
+    <link rel="stylesheet" href="./assets/styles.css" />
+  </head>
+  <body id="top" class="light">
+    <!-- هدر سایت -->
+    <header class="site-header">
+      <div class="header-inner">
+        <a class="brand" href="./index.html" aria-label="صفحه اصلی انجمن">
+          <span class="brand-icon">⚛️</span>
+          <span class="brand-text">
+            <strong>انجمن برنامه‌نویسی</strong>
+            <small>مدرسه انرژی اتمی بندرعباس</small>
+          </span>
+        </a>
+        <nav class="header-nav" aria-label="منوی اصلی">
+          <a class="nav-trigger" href="./index.html">🏠 صفحه اصلی</a>
+          <a class="nav-trigger nav-trigger-active" href="./tutorials.html" aria-current="page">📚 آموزش‌ها</a>
+          <a class="nav-trigger" href="./index.html#publicSection">🎯 مسابقات</a>
+          <a class="nav-trigger" href="./index.html#rankingSection">🏆 رتبه‌بندی</a>
+          <button type="button" id="themeToggle" class="nav-trigger">☀️</button>
+          <span class="live-indicator"><i></i> آنلاین</span>
+        </nav>
+        <button type="button" class="nav-burger" id="navBurger" aria-label="باز کردن منو" aria-expanded="false" aria-controls="mobileMenu">
+          <span class="burger-lines" aria-hidden="true">
+            <span></span><span></span><span></span>
+          </span>
+        </button>
+      </div>
+    </header>
+
+    <!-- منوی موبایل -->
+    <div class="mobile-menu" id="mobileMenu" hidden>
+      <nav aria-label="منوی موبایل">
+        <a href="./index.html">🏠 صفحه اصلی <span class="mm-chevron">‹</span></a>
+        <a href="./tutorials.html">📚 آموزش‌ها <span class="mm-chevron">‹</span></a>
+        <a href="./index.html#publicSection">🎯 مسابقات فعال <span class="mm-chevron">‹</span></a>
+        <a href="./index.html#rankingSection">🏆 رتبه‌بندی هفتگی <span class="mm-chevron">‹</span></a>
+        <a href="./index.html#guideSection">📚 راهنمای شرکت <span class="mm-chevron">‹</span></a>
+        <a href="./index.html#aboutSection">ℹ️ دربارهٔ انجمن <span class="mm-chevron">‹</span></a>
+        <button type="button" data-mobile-action="theme">☀️ تم روشن / تیره <span class="mm-chevron">‹</span></button>
+      </nav>
+    </div>
+
+    <div class="page-shell">
+      <!-- معرفی صفحه آموزش‌ها -->
+      <section class="hero tutorials-hero">
+        <span class="hero-badge">📚 آموزش‌های انجمن برنامه‌نویسی</span>
+        <h1>از صفر تا <span>حرفه‌ای</span> کد بزن</h1>
+        <p>
+          اینجا دوره‌های آموزشی انجمن برنامه‌نویسی انرژی اتمی بندرعباس قرار دارد:
+          طراحی سایت فرانت‌اند، پایتون و دوره‌های تازهٔ دیگر. قسمت اول هر دوره
+          برای همه رایگان است؛ برای ادامهٔ درس‌ها کافی است یک بار ثبت‌نام کنی.
+        </p>
+      </section>
+
+      <!-- لیست دوره‌ها -->
+      <section id="coursesSection">
+        <div class="section-heading">
+          <h2>دوره‌های آموزشی</h2>
+          <p id="coursesCount">در حال آماده‌سازی...</p>
+        </div>
+        <div class="courses-grid" id="coursesGrid">
+          <div class="skeleton"></div>
+          <div class="skeleton"></div>
+          <div class="skeleton"></div>
+        </div>
+      </section>
+
+      <!-- جزئیات دوره -->
+      <section id="courseSection" hidden>
+        <div class="course-detail-head">
+          <button type="button" class="btn btn-ghost btn-small" id="backToCoursesBtn">→ بازگشت به همهٔ دوره‌ها</button>
+        </div>
+        <div id="courseDetail"></div>
+      </section>
+
+      <footer class="site-footer">
+        <span>⚛️ مدرسه انرژی اتمی — مسابقات کدنویسی</span>
+        <span class="footer-credit" aria-label="ساخته شده با عشق توسط بهراد طالبی">
+          <span class="credit-heart" aria-hidden="true">❤️</span>
+          <span class="credit-text">ساخته شده با عشق توسط <strong>بهراد طالبی</strong></span>
+        </span>
+        <a class="admin-link" href="./index.html">🔐 صفحهٔ اصلی</a>
+      </footer>
+    </div>
+
+    <!-- مطالعهٔ درس -->
+    <div class="modal" id="lessonModal" hidden>
+      <div class="modal-card description-modal-card">
+        <div class="modal-head">
+          <div>
+            <h2 id="lessonModalTitle">درس</h2>
+            <p id="lessonModalMeta"></p>
+          </div>
+          <button type="button" class="btn btn-ghost btn-small" id="lessonCloseBtn">✕ بستن</button>
+        </div>
+        <div class="lesson-poster" id="lessonPoster" hidden></div>
+        <div class="description-reading" id="lessonModalBody"></div>
+      </div>
+    </div>
+
+    <!-- ثبت‌نام (برای باز کردن درس‌های قفل‌شده) -->
+    <div class="modal" id="registerModal" hidden>
+      <div class="modal-card account-modal-card">
+        <button type="button" class="modal-close" id="registerCloseBtn" aria-label="بستن">×</button>
+        <h2>🔒 این درس فقط برای اعضاست</h2>
+        <p>قسمت اول هر دوره رایگان است؛ برای بقیهٔ درس‌ها یک‌بار ثبت‌نام کن تا همهٔ درس‌ها برایت باز شود.</p>
+        <form id="tRegisterForm" class="account-form" autocomplete="on">
+          <div class="field"><label for="tRegFullName">اسم و فامیل *</label><input id="tRegFullName" maxlength="100" required placeholder="نام و نام خانوادگی" /></div>
+          <div class="field"><label for="tRegSchool">مدرسه *</label><input id="tRegSchool" maxlength="120" required placeholder="نام مدرسه" /></div>
+          <div class="field"><label for="tRegGrade">پایه *</label><select id="tRegGrade" required><option value="">انتخاب پایه</option><option>هفتم</option><option>هشتم</option><option>نهم</option><option>دهم</option><option>یازدهم</option><option>دوازدهم</option><option>سایر</option></select></div>
+          <div class="field"><label for="tRegMobile">شماره موبایل</label><input id="tRegMobile" type="tel" inputmode="tel" maxlength="20" placeholder="اختیاری" /></div>
+          <div class="field"><label for="tRegPassword">رمز عبور *</label><input id="tRegPassword" type="password" minlength="8" required autocomplete="new-password" placeholder="حداقل ۸ کاراکتر" /></div>
+          <p class="form-message" id="tRegisterError" aria-live="polite"></p>
+          <button type="submit" class="btn btn-primary" id="tRegisterSubmitBtn">ثبت‌نام و باز کردن درس‌ها</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" hidden></div>
+
+    <script src="./assets/config.js"></script>
+    <script src="./assets/tutorials.js"></script>
+  </body>
+</html>
