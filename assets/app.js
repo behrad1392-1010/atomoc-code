@@ -10,6 +10,7 @@ const state = {
   adminContests: [],
   submissions: [],
   announcements: [],
+  adminCourses: [],
   toastTimer: null,
 };
 
@@ -860,6 +861,133 @@ async function loadAdminAnnouncements() {
   }
 }
 
+/* ------------------------- مدیریت آموزش‌ها (دوره و درس) ------------------------- */
+function resetCourseForm() {
+  $("#courseForm").reset();
+  $("#courseId").value = "";
+  $("#courseActive").checked = true;
+  $("#courseSubmitBtn").textContent = "انتشار دوره";
+  $("#courseCancelEditBtn").hidden = true;
+  const msg = $("#courseFormMessage");
+  msg.textContent = "";
+  msg.className = "form-message";
+}
+
+function renderAdminCourses() {
+  const container = $("#adminCoursesList");
+  const items = state.adminCourses || [];
+  if (!items.length) {
+    container.innerHTML = '<div class="empty-state"><h3>هنوز دوره‌ای ثبت نشده است</h3><p>اولین دورهٔ آموزشی را از فرم بالا بسازید، بعد درس‌هایش را اضافه کنید.</p></div>';
+    return;
+  }
+
+  container.innerHTML = items.map((course) => {
+    const lessons = course.lessons || [];
+    const freeId = Number(course.freeLessonId);
+    const faNum = (value) => Number(value || 0).toLocaleString("fa-IR");
+    return `
+      <div class="admin-item course-admin-item">
+        <div class="admin-item-head">
+          <h4>${escapeHtml(course.emoji || "📚")} ${escapeHtml(course.title)}</h4>
+          <span class="badge ${course.active ? "easy" : "inactive"}">${course.active ? "منتشرشده" : "پنهان"}</span>
+        </div>
+        <p>${escapeHtml(course.description || "(بدون توضیحات)")}</p>
+        <div class="admin-item-meta">
+          <span>📖 ${faNum(lessons.length)} درس</span>
+          <span>🎬 درس اول رایگان: ${escapeHtml(lessons.find((l) => Number(l.id) === freeId)?.title || "—")}</span>
+        </div>
+        <div class="item-actions">
+          <button type="button" class="btn btn-ghost btn-small" data-action="edit-course" data-id="${course.id}">ویرایش دوره</button>
+          <button type="button" class="btn btn-ghost btn-small" data-action="toggle-course" data-id="${course.id}" data-active="${course.active ? "1" : "0"}">
+            ${course.active ? "غیرفعال کردن" : "فعال کردن"}
+          </button>
+          <button type="button" class="btn btn-ghost btn-small" data-action="toggle-lessons" data-id="${course.id}">📖 درس‌ها (${faNum(lessons.length)})</button>
+          <button type="button" class="btn btn-danger-ghost btn-small" data-action="delete-course" data-id="${course.id}">حذف دوره</button>
+        </div>
+
+        <div class="course-lessons-admin" data-course-lessons="${course.id}" hidden>
+          <h5>درس‌های این دوره</h5>
+          <ul class="lesson-admin-list">
+            ${lessons.map((lesson) => `
+              <li>
+                <span class="lesson-admin-title">
+                  <strong>${faNum(lesson.sortOrder)}.</strong> ${escapeHtml(lesson.title)}
+                  ${Number(lesson.id) === freeId ? '<span class="lesson-badge free">رایگان</span>' : ""}
+                  ${lesson.active ? "" : '<span class="lesson-badge locked">غیرفعال</span>'}
+                </span>
+                <span class="item-actions">
+                  <button type="button" class="btn btn-ghost btn-small" data-action="toggle-lesson" data-course="${course.id}" data-id="${lesson.id}" data-active="${lesson.active ? "1" : "0"}">${lesson.active ? "غیرفعال" : "فعال"}</button>
+                  <button type="button" class="btn btn-ghost btn-small" data-action="edit-lesson" data-course="${course.id}" data-id="${lesson.id}">ویرایش</button>
+                  <button type="button" class="btn btn-danger-ghost btn-small" data-action="delete-lesson" data-course="${course.id}" data-id="${lesson.id}">حذف</button>
+                </span>
+              </li>`).join("") || `<li class="muted">هنوز درسی برای این دوره ثبت نشده است.</li>`}
+          </ul>
+
+          <form class="lesson-form" data-course="${course.id}" autocomplete="off">
+            <input type="hidden" name="lessonId" />
+            <div class="form-grid">
+              <div class="field">
+                <label>عنوان درس *</label>
+                <input type="text" name="title" maxlength="200" placeholder="مثال: قسمت اول: آشنایی با HTML" required />
+              </div>
+              <div class="field">
+                <label>ترتیب نمایش</label>
+                <input type="number" name="sortOrder" min="0" placeholder="خودکار (آخرین)" />
+              </div>
+              <div class="field full">
+                <label>متن درس</label>
+                <textarea name="content" rows="6" placeholder="محتوای درس را بنویس؛ هر پاراگراف را با یک خط خالی جدا کن."></textarea>
+                <small>درس اول هر دوره به‌صورت خودکار برای همه رایگان است؛ بقیهٔ درس‌ها فقط برای کاربران ثبت‌نام‌شده نمایش داده می‌شود.</small>
+              </div>
+              <div class="field full">
+                <label>آدرس عکس پوستر (اختیاری)</label>
+                <input type="text" name="poster" maxlength="500" placeholder="https://example.com/poster.jpg" />
+              </div>
+              <div class="field full checkbox-field">
+                <input type="checkbox" name="active" id="lesson-active-${course.id}" checked />
+                <label for="lesson-active-${course.id}">درس فعال باشد</label>
+              </div>
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary btn-small" data-submit-label>افزودن درس</button>
+              <button type="button" class="btn btn-ghost btn-small" data-action="cancel-lesson-edit" hidden>انصراف از ویرایش</button>
+            </div>
+            <p class="form-message" aria-live="polite"></p>
+          </form>
+        </div>
+      </div>`;
+  }).join("");
+}
+
+async function loadAdminCourses() {
+  const container = $("#adminCoursesList");
+  container.innerHTML = '<p style="color:var(--dim);font-size:.85rem">در حال بارگذاری...</p>';
+  try {
+    const data = await api("/courses", { auth: true });
+    state.adminCourses = data.courses || [];
+    renderAdminCourses();
+  } catch (err) {
+    container.innerHTML = `<p style="color:#ff8f80;font-size:.85rem">${escapeHtml(err.message)}</p>`;
+  }
+}
+
+/** بعد از رندر مجدد لیست، پنل درس‌های یک دوره را دوباره باز می‌گذارد */
+function reopenLessonsPanel(courseId) {
+  const panel = document.querySelector(`[data-course-lessons="${courseId}"]`);
+  if (panel) panel.hidden = false;
+}
+
+function resetLessonForm(form) {
+  if (!form) return;
+  form.reset();
+  form.lessonId.value = "";
+  $('[data-submit-label]', form).textContent = "افزودن درس";
+  $('[data-action="cancel-lesson-edit"]', form).hidden = true;
+  const msg = $(".form-message", form);
+  msg.textContent = "";
+  msg.className = "form-message";
+}
+
 function renderRankingPublic(data) {
   const section = $("#rankingSection");
   const board = $("#rankingBoard");
@@ -1178,6 +1306,7 @@ function showTab(tab) {
   if (tab === "submissions") loadSubmissions();
   if (tab === "ranking") loadRankingForAdmin();
   if (tab === "announcements") loadAdminAnnouncements();
+  if (tab === "tutorials") loadAdminCourses();
   if (tab === "users") loadAdminUsers();
 }
 
@@ -1689,6 +1818,118 @@ document.addEventListener("click", async (event) => {
     return;
   }
 
+  /* ---------- مدیریت آموزش‌ها (دوره و درس) ---------- */
+  if (action === "edit-course") {
+    const course = (state.adminCourses || []).find((c) => c.id === id);
+    if (!course) return;
+    $("#courseId").value = String(course.id);
+    $("#courseTitle").value = course.title || "";
+    $("#courseCategory").value = course.category || "general";
+    $("#courseEmoji").value = course.emoji || "";
+    $("#courseImage").value = course.image || "";
+    $("#courseDescription").value = course.description || "";
+    $("#courseActive").checked = Boolean(course.active);
+    $("#courseSubmitBtn").textContent = "ذخیره تغییرات دوره";
+    $("#courseCancelEditBtn").hidden = false;
+    const msg = $("#courseFormMessage");
+    msg.textContent = "";
+    msg.className = "form-message";
+    $("#courseTitle").focus();
+    $("#courseForm").scrollIntoView({ behavior: "smooth", block: "center" });
+    return;
+  }
+
+  if (action === "toggle-course") {
+    try {
+      await api(`/courses/${id}`, {
+        method: "PATCH",
+        auth: true,
+        body: { active: button.dataset.active !== "1" },
+      });
+      showToast("وضعیت دوره تغییر یافت.");
+      await loadAdminCourses();
+    } catch (err) {
+      showToast(err.message, "error");
+    }
+    return;
+  }
+
+  if (action === "delete-course") {
+    if (!confirm("این دوره و تمام درس‌های آن حذف می‌شود. ادامه می‌دهید؟")) return;
+    try {
+      await api(`/courses/${id}`, { method: "DELETE", auth: true });
+      showToast("دوره حذف شد.");
+      resetCourseForm();
+      await loadAdminCourses();
+    } catch (err) {
+      showToast(err.message, "error");
+    }
+    return;
+  }
+
+  if (action === "toggle-lessons") {
+    const panel = document.querySelector(`[data-course-lessons="${id}"]`);
+    if (panel) panel.hidden = !panel.hidden;
+    return;
+  }
+
+  if (action === "toggle-lesson") {
+    const courseId = Number(button.dataset.course);
+    try {
+      await api(`/courses/${courseId}/lessons/${id}`, {
+        method: "PATCH",
+        auth: true,
+        body: { active: button.dataset.active !== "1" },
+      });
+      showToast("وضعیت درس تغییر یافت.");
+      await loadAdminCourses();
+      reopenLessonsPanel(courseId);
+    } catch (err) {
+      showToast(err.message, "error");
+    }
+    return;
+  }
+
+  if (action === "edit-lesson") {
+    const courseId = Number(button.dataset.course);
+    const course = (state.adminCourses || []).find((c) => c.id === courseId);
+    const lesson = course?.lessons?.find((l) => l.id === id);
+    const form = document.querySelector(`.lesson-form[data-course="${courseId}"]`);
+    if (!lesson || !form) return;
+    form.lessonId.value = String(lesson.id);
+    form.title.value = lesson.title || "";
+    form.sortOrder.value = lesson.sortOrder ?? "";
+    form.content.value = lesson.content || "";
+    form.poster.value = lesson.poster || "";
+    form.active.checked = Boolean(lesson.active);
+    $('[data-submit-label]', form).textContent = "ذخیره تغییرات درس";
+    $('[data-action="cancel-lesson-edit"]', form).hidden = false;
+    $(".form-message", form).textContent = "";
+    form.title.focus();
+    form.scrollIntoView({ behavior: "smooth", block: "center" });
+    return;
+  }
+
+  if (action === "cancel-lesson-edit") {
+    const form = button.closest(".lesson-form");
+    resetLessonForm(form);
+    return;
+  }
+
+  if (action === "delete-lesson") {
+    const courseId = Number(button.dataset.course);
+    if (!confirm("این درس حذف شود؟")) return;
+    try {
+      await api(`/courses/${courseId}/lessons/${id}`, { method: "DELETE", auth: true });
+      showToast("درس حذف شد.");
+      await loadAdminCourses();
+      reopenLessonsPanel(courseId);
+    } catch (err) {
+      showToast(err.message, "error");
+    }
+    return;
+  }
+
   if (action === "delete-my-answer") {
     if (!confirm("این پاسخ برای همیشه حذف شود؟")) return;
     button.disabled = true;
@@ -1850,6 +2091,81 @@ document.addEventListener("submit", async (event) => {
     } finally {
       button.disabled = false;
       button.textContent = $("#announcementId").value ? "ذخیره تغییرات اعلامیه" : "انتشار اعلامیه";
+    }
+    return;
+  }
+
+  if (form.id === "courseForm") {
+    event.preventDefault();
+    const id = Number($("#courseId").value);
+    const msg = $("#courseFormMessage");
+    const button = $("#courseSubmitBtn");
+    msg.textContent = "";
+    msg.className = "form-message";
+    button.disabled = true;
+    button.textContent = "در حال ذخیره...";
+    try {
+      const payload = {
+        title: $("#courseTitle").value.trim(),
+        description: $("#courseDescription").value.trim(),
+        category: $("#courseCategory").value,
+        emoji: $("#courseEmoji").value.trim() || "📚",
+        image: $("#courseImage").value.trim(),
+        active: $("#courseActive").checked,
+      };
+      if (id) {
+        await api(`/courses/${id}`, { method: "PATCH", auth: true, body: payload });
+        showToast("دوره ویرایش شد.");
+      } else {
+        await api("/courses", { method: "POST", auth: true, body: payload });
+        showToast("دوره منتشر شد؛ حالا درس‌هایش را اضافه کنید.");
+      }
+      resetCourseForm();
+      await loadAdminCourses();
+    } catch (err) {
+      msg.textContent = err.message;
+      msg.className = "form-message error";
+    } finally {
+      button.disabled = false;
+      button.textContent = $("#courseId").value ? "ذخیره تغییرات دوره" : "انتشار دوره";
+    }
+    return;
+  }
+
+  if (form.matches(".lesson-form")) {
+    event.preventDefault();
+    const courseId = Number(form.dataset.course);
+    const lessonId = Number(form.lessonId.value);
+    const msg = $(".form-message", form);
+    const button = $('[data-submit-label]', form);
+    msg.textContent = "";
+    msg.className = "form-message";
+    button.disabled = true;
+    button.textContent = "در حال ذخیره...";
+    try {
+      const payload = {
+        title: form.title.value.trim(),
+        content: form.content.value,
+        poster: form.poster.value.trim(),
+        active: form.active.checked,
+      };
+      const sortValue = form.sortOrder.value;
+      if (sortValue !== "") payload.sortOrder = Number(sortValue);
+      if (lessonId) {
+        await api(`/courses/${courseId}/lessons/${lessonId}`, { method: "PATCH", auth: true, body: payload });
+        showToast("درس ویرایش شد.");
+      } else {
+        await api(`/courses/${courseId}/lessons`, { method: "POST", auth: true, body: payload });
+        showToast("درس اضافه شد.");
+      }
+      await loadAdminCourses();
+      reopenLessonsPanel(courseId);
+    } catch (err) {
+      msg.textContent = err.message;
+      msg.className = "form-message error";
+    } finally {
+      button.disabled = false;
+      button.textContent = lessonId ? "ذخیره تغییرات درس" : "افزودن درس";
     }
     return;
   }
@@ -2107,6 +2423,8 @@ $("#adminLogoutBtn").addEventListener("click", exitAdmin);
 $("#loginCancelBtn").addEventListener("click", () => $("#loginModal").hidden = true);
 const annCancel = document.getElementById("announcementCancelEditBtn");
 if (annCancel) annCancel.addEventListener("click", resetAnnouncementForm);
+const courseCancel = document.getElementById("courseCancelEditBtn");
+if (courseCancel) courseCancel.addEventListener("click", resetCourseForm);
 $$(".admin-tabs button").forEach((button) => {
   button.addEventListener("click", () => showTab(button.dataset.tab));
 });
