@@ -28,8 +28,10 @@
               <a href="#rankingSection">🏆 رتبه‌بندی هفتگی</a>
               <a href="#aboutSection">ℹ️ دربارهٔ انجمن</a>
               <a href="#guideSection">📚 راهنمای شرکت</a>
+              <a href="./tutorials.html">🎓 آموزش‌های انجمن</a>
             </div>
           </div>
+          <a class="nav-trigger" href="./tutorials.html">📚 آموزش‌ها</a>
           <div class="nav-dropdown">
             <button type="button" class="nav-trigger" data-dropdown="dashboard" aria-expanded="false">
               📊 داشبورد <span class="nav-caret">▾</span>
@@ -58,6 +60,7 @@
         <a href="#floatingBoard">📊 داشبورد و اعلامیه‌ها <span class="mm-chevron">‹</span></a>
         <a href="#publicSection">🎯 مسابقات فعال <span class="mm-chevron">‹</span></a>
         <a href="#guideSection">📚 راهنمای شرکت <span class="mm-chevron">‹</span></a>
+        <a href="./tutorials.html">🎓 آموزش‌های انجمن <span class="mm-chevron">‹</span></a>
         <button type="button" data-mobile-action="my-answers">📋 پاسخ‌های من <span class="mm-chevron">‹</span></button>
         <button type="button" data-mobile-action="refresh">🔄 بروزرسانی مسابقات <span class="mm-chevron">‹</span></button>
         <a href="#rankingSection">🏆 رتبه‌بندی هفتگی <span class="mm-chevron">‹</span></a>
@@ -286,6 +289,7 @@
           <button type="button" data-tab="submissions">پاسخها <span class="badge-count" id="submissionBadge">0</span></button>
           <button type="button" data-tab="ranking">🏆 رتبهبندی هفتگی</button>
           <button type="button" data-tab="announcements">📢 اعلامیه‌ها</button>
+          <button type="button" data-tab="tutorials">📚 آموزش‌ها</button>
         </div>
 
         <div class="tab-panel" id="tab-users" hidden>
@@ -456,6 +460,49 @@
             <p class="form-message" id="announcementFormMessage" aria-live="polite"></p>
           </form>
           <div id="adminAnnouncementsList"></div>
+        </div>
+
+        <div class="tab-panel" id="tab-tutorials" hidden>
+          <form id="courseForm" class="form-card" autocomplete="off">
+            <input type="hidden" id="courseId" />
+            <div class="form-grid">
+              <div class="field">
+                <label for="courseTitle">عنوان دوره *</label>
+                <input type="text" id="courseTitle" maxlength="160" placeholder="مثال: آموزش طراحی سایت فرانت‌اند" required />
+              </div>
+              <div class="field">
+                <label for="courseCategory">دسته‌بندی</label>
+                <select id="courseCategory">
+                  <option value="frontend">طراحی سایت فرانت‌اند</option>
+                  <option value="python">برنامه‌نویسی پایتون</option>
+                  <option value="general">دورهٔ عمومی</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="courseEmoji">ایموجی پوستر</label>
+                <input type="text" id="courseEmoji" maxlength="8" placeholder="💻" />
+                <small>اگر عکس کاور ندهید، همین اموجی روی پوستر متحرک می‌نشیند.</small>
+              </div>
+              <div class="field">
+                <label for="courseImage">آدرس عکس کاور (اختیاری)</label>
+                <input type="text" id="courseImage" maxlength="500" placeholder="https://example.com/cover.jpg" />
+              </div>
+              <div class="field full">
+                <label for="courseDescription">توضیحات دوره</label>
+                <textarea id="courseDescription" rows="3" maxlength="3000" placeholder="در چند خط بگو این دوره چه چیزی یاد می‌دهد..."></textarea>
+              </div>
+              <div class="field full checkbox-field">
+                <input type="checkbox" id="courseActive" checked />
+                <label for="courseActive">دوره فعال باشد و برای همه نمایش داده شود</label>
+              </div>
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary" id="courseSubmitBtn">انتشار دوره</button>
+              <button type="button" class="btn btn-ghost" id="courseCancelEditBtn" hidden>انصراف از ویرایش</button>
+            </div>
+            <p class="form-message" id="courseFormMessage" aria-live="polite"></p>
+          </form>
+          <div id="adminCoursesList"></div>
         </div>
       </section>
 
