@@ -1668,6 +1668,9 @@ input[type="file"] {
 .mobile-menu.is-open nav > :nth-child(9)  { transition-delay: 0.27s; }
 .mobile-menu.is-open nav > :nth-child(10) { transition-delay: 0.30s; }
 .mobile-menu.is-open nav > :nth-child(11) { transition-delay: 0.33s; }
+.mobile-menu.is-open nav > :nth-child(12) { transition-delay: 0.36s; }
+.mobile-menu.is-open nav > :nth-child(13) { transition-delay: 0.39s; }
+.mobile-menu.is-open nav > :nth-child(14) { transition-delay: 0.42s; }
 .mobile-menu a:hover,
 .mobile-menu button:hover,
 .mobile-menu a:active,
@@ -1707,71 +1710,9 @@ input[type="file"] {
   opacity: 1;
   transform: none;
 }
-.mobile-menu .mobile-featured {
-  position: sticky;
-  top: 0;
-  z-index: 2;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  margin: 0 14px clamp(3px, 0.9vh, 6px);
-  padding: clamp(6px, 1.5vh, 10px) 14px;
-  line-height: 1.3;
-  border-radius: 16px;
-  border: 1px solid rgba(103, 178, 255, 0.35);
-  background: linear-gradient(135deg, #16304f, #123b46);
-  background: linear-gradient(135deg, rgba(35, 91, 168, 0.97), rgba(14, 194, 199, 0.9));
-  color: #fff;
-  text-decoration: none;
-  border-bottom: 0;
-  opacity: 1;
-  transform: none;
-  box-shadow: 0 8px 24px rgba(4, 12, 26, 0.45);
-  transition: border-color 0.2s ease, background 0.2s ease, transform 0.2s ease;
-}
-.mobile-menu .mobile-featured:hover,
-.mobile-menu .mobile-featured:active {
-  background: linear-gradient(135deg, rgba(35, 91, 168, 0.5), rgba(14, 194, 199, 0.2));
-  border-color: rgba(14, 194, 199, 0.55);
-  padding-inline-end: 16px;
-}
-.mobile-menu .mobile-featured .mf-emoji {
-  width: 36px;
-  height: 36px;
-  display: grid;
-  place-items: center;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.12);
-  font-size: 1.15rem;
-}
-.mobile-menu .mobile-featured .mf-body {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-.mobile-menu .mobile-featured .mf-body strong {
-  font-size: 0.92rem;
-  font-weight: 800;
-}
-.mobile-menu .mobile-featured .mf-body small {
-  font-size: 0.75rem;
-  color: #a9c4e6;
-}
-.mobile-menu .mobile-featured .mm-chevron {
-  margin-inline-start: auto;
-  color: #cfe6ff;
-}
 /* بدون اسکرول: اندازه‌ها با clamp بر اساس ارتفاع صفحه تنظیم می‌شوند؛
    اینجا فقط چند کاهش تکمیلی برای خیلی کوتاه */
 @media (max-height: 640px) {
-  .mobile-menu .mobile-featured .mf-emoji {
-    width: 32px;
-    height: 32px;
-    font-size: 1.05rem;
-  }
-  .mobile-menu .mobile-featured .mf-body small {
-    display: none;
-  }
   .mobile-menu .mobile-section-title::after {
     height: 1.5px;
   }
