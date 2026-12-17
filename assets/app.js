@@ -1323,15 +1323,36 @@ function enterAdmin() {
 
 async function loadAdminUsers() {
   const container = $("#adminUsersList");
-  container.innerHTML = '<p class="muted">در حال دریافت اطلاعات...</p>';
+  container.innerHTML = '<p class="muted">در حال بارگذاری کاربران...</p>';
   try {
     const data = await api("/users/admin", { auth: true });
     $("#userCountBadge").textContent = Number(data.count || 0).toLocaleString("fa-IR");
     $("#usersTotal").textContent = `${Number(data.count || 0).toLocaleString("fa-IR")} نفر`;
-    if (!data.users?.length) { container.innerHTML = '<p class="muted">هنوز کسی ثبت‌نام نکرده است.</p>'; return; }
-    container.innerHTML = `<div class="users-table-wrap"><table class="users-table"><thead><tr><th>ردیف</th><th>نام و نام خانوادگی</th><th>مدرسه</th><th>پایه</th><th>شماره موبایل</th><th>تاریخ ثبت‌نام</th></tr></thead><tbody>${data.users.map((user, i) => `<tr><td>${(i + 1).toLocaleString("fa-IR")}</td><td>${escapeHtml(user.fullName || user.full_name || user.fullname || "—")}</td><td>${escapeHtml(user.school || "—")}</td><td>${escapeHtml(user.grade || "—")}</td><td>${escapeHtml(user.mobile || "وارد نشده")}</td><td>${user.createdAt || user.created_at || user.createdat ? new Date(user.createdAt || user.created_at || user.createdat).toLocaleDateString("fa-IR") : "—"}</td></tr>`).join("")}</tbody></table></div>`;
+    if (!data.users?.length) { container.innerHTML = '<p class="muted">هنوز کاربری ثبت‌نام نکرده است.</p>'; return; }
+    container.innerHTML = `<div class="users-table-wrap"><table class="users-table"><thead><tr><th>#</th><th>نام و نام خانوادگی</th><th>مدرسه</th><th>پایه</th><th>شماره موبایل</th><th>تاریخ ثبت‌نام</th><th>عملیات</th></tr></thead><tbody>${data.users.map((user, i) => `<tr><td>${(i + 1).toLocaleString("fa-IR")}</td><td>${escapeHtml(user.fullName || user.full_name || user.fullname || "—")}</td><td>${escapeHtml(user.school || "—")}</td><td>${escapeHtml(user.grade || "—")}</td><td>${escapeHtml(user.mobile || "ثبت نشده")}</td><td>${user.createdAt || user.created_at || user.createdat ? new Date(user.createdAt || user.created_at || user.createdat).toLocaleDateString("fa-IR") : "—"}</td><td><button type="button" class="btn btn-danger btn-small" data-action="delete-user" data-id="${user.id}">حذف</button></td></tr>`).join("")}</tbody></table></div>`;
   } catch (err) { container.innerHTML = `<p class="form-message">${escapeHtml(err.message)}</p>`; }
 }
+
+// حذف کاربر توسط مدیر
+document.addEventListener("DOMContentLoaded", () => {
+  const usersList = $("#adminUsersList");
+  if (!usersList) return;
+  usersList.addEventListener("click", async (event) => {
+    const btn = event.target.closest('[data-action="delete-user"]');
+    if (!btn) return;
+    const id = Number(btn.dataset.id);
+    if (!Number.isFinite(id)) return;
+    if (!confirm("این کاربر حذف شود؟ این عمل قابل برگشت نیست.")) return;
+    try {
+      await api(`/users/admin/${id}`, { method: "DELETE", auth: true });
+      showToast("کاربر حذف شد.");
+      loadAdminUsers();
+      if (typeof loadRegisteredUsersCount === "function") loadRegisteredUsersCount();
+    } catch (err) {
+      showToast(err.message || "خطا در حذف کاربر");
+    }
+  });
+});
 
 function exitAdmin() {
   state.token = "";
