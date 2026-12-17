@@ -1486,7 +1486,7 @@ input[type="file"] {
   inset-inline: 0;
   bottom: 0;
   z-index: 45;
-  overflow-y: auto;
+  overflow-y: hidden;
   -webkit-overflow-scrolling: touch;
   background: rgba(6, 15, 29, 0.96);
   backdrop-filter: blur(18px) saturate(140%);
@@ -1524,19 +1524,19 @@ input[type="file"] {
 }
 .mobile-menu nav {
   display: grid;
-  padding: 8px 0 30px;
+  padding: 10px 0 12px;
 }
 .mobile-menu a,
 .mobile-menu button {
   font-family: inherit;
-  font-size: 0.95rem;
+  font-size: 0.9rem;
   color: var(--muted);
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
   width: 100%;
-  padding: 15px 20px;
+  padding: 9px 20px;
   border: 0;
   border-bottom: 1px solid rgba(78, 156, 255, 0.13);
   background: transparent;
@@ -1576,6 +1576,114 @@ input[type="file"] {
   color: var(--dim);
   font-size: 1.2rem;
   line-height: 1;
+}
+/* منوی موبایل: کارت ویژه + سرفصل‌های گروه‌بندی */
+.mobile-menu .mobile-section-title {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #6f91c4;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  margin: 8px 0 2px;
+  padding: 0 22px;
+  opacity: 1;
+  transform: none;
+}
+.mobile-menu.is-open .mobile-section-title {
+  opacity: 1;
+  transform: none;
+}
+.mobile-menu .mobile-featured {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0 14px 6px;
+  padding: 10px 14px;
+  border-radius: 16px;
+  border: 1px solid rgba(103, 178, 255, 0.35);
+  background: linear-gradient(135deg, #16304f, #123b46);
+  background: linear-gradient(135deg, rgba(35, 91, 168, 0.97), rgba(14, 194, 199, 0.9));
+  color: #fff;
+  text-decoration: none;
+  border-bottom: 0;
+  opacity: 1;
+  transform: none;
+  box-shadow: 0 8px 24px rgba(4, 12, 26, 0.45);
+  transition: border-color 0.2s ease, background 0.2s ease, transform 0.2s ease;
+}
+.mobile-menu .mobile-featured:hover,
+.mobile-menu .mobile-featured:active {
+  background: linear-gradient(135deg, rgba(35, 91, 168, 0.5), rgba(14, 194, 199, 0.2));
+  border-color: rgba(14, 194, 199, 0.55);
+  padding-inline-end: 16px;
+}
+.mobile-menu .mobile-featured .mf-emoji {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.12);
+  font-size: 1.15rem;
+}
+.mobile-menu .mobile-featured .mf-body {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.mobile-menu .mobile-featured .mf-body strong {
+  font-size: 0.92rem;
+  font-weight: 800;
+}
+.mobile-menu .mobile-featured .mf-body small {
+  font-size: 0.75rem;
+  color: #a9c4e6;
+}
+.mobile-menu .mobile-featured .mm-chevron {
+  margin-inline-start: auto;
+  color: #cfe6ff;
+}
+/* بدون اسکرول: در صفحه‌های کوتاه فشرده‌تر می‌شود تا همهٔ آیتم‌ها جا شوند */
+@media (max-height: 700px) {
+  .mobile-menu a,
+  .mobile-menu button {
+    padding: 7px 18px;
+    font-size: 0.86rem;
+  }
+  .mobile-menu nav {
+    padding: 8px 0 8px;
+  }
+  .mobile-menu .mobile-section-title {
+    margin: 6px 0 1px;
+  }
+  .mobile-menu .mobile-featured {
+    padding: 8px 12px;
+  }
+  .mobile-menu .mobile-featured .mf-emoji {
+    width: 32px;
+    height: 32px;
+    font-size: 1.05rem;
+  }
+}
+@media (max-height: 600px) {
+  .mobile-menu a,
+  .mobile-menu button {
+    padding: 5px 16px;
+    font-size: 0.83rem;
+  }
+  .mobile-menu .mobile-section-title {
+    margin: 4px 0 0;
+    font-size: 0.64rem;
+  }
+  .mobile-menu .mobile-featured {
+    padding: 6px 10px;
+  }
+  .mobile-menu .mobile-featured .mf-body small {
+    display: none;
+  }
 }
 body.menu-open {
   overflow: hidden;
