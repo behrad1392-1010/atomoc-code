@@ -186,9 +186,14 @@ function setupCodeBackground() {
 
   menu.addEventListener("click", (event) => {
     const action = event.target.closest("[data-mobile-action]");
-    if (action?.dataset.mobileAction === "theme") {
+    if (action) {
+      const kind = action.dataset.mobileAction;
       close();
-      setTimeout(() => $("#themeToggle")?.click(), 140);
+      setTimeout(() => {
+        if (kind === "theme") $("#themeToggle")?.click();
+        else if (kind === "account") handleAccount();
+        else if (kind === "admin") location.href = "./index.html";
+      }, 140);
       return;
     }
     if (event.target.closest("a")) close();
@@ -201,6 +206,81 @@ function setupCodeBackground() {
     if (window.innerWidth > 760 && (menu.classList.contains("is-open") || !menu.hidden)) close(true);
   });
 })();
+
+/* ------------------------------ منوهای کشویی هدر (مثل صفحهٔ اصلی) ------------------------------ */
+function handleAccount() {
+  if (isRegistered()) {
+    showToast("شما ثبت‌نام کرده‌اید ✓ همهٔ درس‌ها برایتان باز است");
+    return;
+  }
+  state.pendingLesson = null;
+  $("#tRegisterError").textContent = "";
+  $("#registerModal").hidden = false;
+  document.body.style.overflow = "hidden";
+  $("#tRegFullName")?.focus();
+}
+
+function closeHeaderMenu(menu, trigger, immediate = false) {
+  if (!menu) return;
+  if (trigger) trigger.setAttribute("aria-expanded", "false");
+  if (menu.hidden && !menu.classList.contains("is-open")) return;
+  menu.classList.remove("is-open");
+  const hide = () => { if (!menu.classList.contains("is-open")) menu.hidden = true; };
+  if (immediate || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    menu.hidden = true;
+    return;
+  }
+  const onEnd = (event) => {
+    if (event.target !== menu || event.propertyName !== "opacity") return;
+    menu.removeEventListener("transitionend", onEnd);
+    hide();
+  };
+  menu.addEventListener("transitionend", onEnd);
+  setTimeout(hide, 260);
+}
+
+function openHeaderMenu(menu, trigger) {
+  if (!menu) return;
+  menu.hidden = false;
+  // یک فریم برای اعمال حالت شروع ترنزیشن، سپس کلاس باز
+  requestAnimationFrame(() => {
+    menu.classList.add("is-open");
+  });
+  if (trigger) trigger.setAttribute("aria-expanded", "true");
+}
+
+function closeHeaderMenus(exceptMenu, immediate = false) {
+  $$(".nav-trigger[data-dropdown]").forEach((trigger) => {
+    const menu = document.getElementById(`menu-${trigger.dataset.dropdown}`);
+    if (!menu || menu === exceptMenu) return;
+    closeHeaderMenu(menu, trigger, immediate);
+  });
+}
+
+$$(".nav-trigger[data-dropdown]").forEach((trigger) => {
+  const menu = document.getElementById(`menu-${trigger.dataset.dropdown}`);
+  if (!menu) return;
+  trigger.addEventListener("click", (event) => {
+    event.stopPropagation();
+    const willOpen = !menu.classList.contains("is-open");
+    closeHeaderMenus(menu);
+    if (willOpen) openHeaderMenu(menu, trigger);
+    else closeHeaderMenu(menu, trigger);
+  });
+});
+
+document.addEventListener("click", (event) => {
+  if (!event.target.closest(".nav-dropdown")) closeHeaderMenus();
+});
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") closeHeaderMenus();
+});
+$$(".nav-menu a, .nav-menu button").forEach((item) => {
+  item.addEventListener("click", () => closeHeaderMenus());
+});
+
+const accountBtn = $("#accountBtn");
+if (accountBtn) accountBtn.addEventListener("click", handleAccount);
 
 /* ------------------------------ ظاهر شدن هنگام اسکرول ------------------------------ */
 let revealObserver = null;
@@ -501,6 +581,10 @@ function bindEvents() {
     if (event.target.id === "lessonModal") closeModal($("#lessonModal"));
   });
 
+  $("#registerCloseBtn").addEventListener("click", () => {
+    state.pendingLesson = null;
+    closeModal($("#registerModal"));
+  });
   $("#registerCloseBtn").addEventListener("click", () => {
     state.pendingLesson = null;
     closeModal($("#registerModal"));
