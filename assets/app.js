@@ -2342,13 +2342,51 @@ if (themeBtn) {
   if (!burger || !menu) return;
   let closeTimer = null;
 
+  /* قفل اسکرول سراسری (html + body) هنگام باز بودن منو */
+  const setScrollLock = (on) => {
+    document.body.classList.toggle("menu-open", on);
+    document.documentElement.classList.toggle("menu-open", on);
+  };
+  /* تنظیم اندازهٔ منو تا بدون هیچ اسکرولی کامل جا شود */
+  const resetMenuFit = () => {
+    const nav = menu.querySelector("nav");
+    if (!nav) return;
+    nav.style.zoom = "";
+    nav.style.transform = "";
+    nav.style.width = "";
+  };
+  const fitMenu = () => {
+    const nav = menu.querySelector("nav");
+    if (!nav) return;
+    resetMenuFit();
+    if (menu.hidden || !menu.classList.contains("is-open")) return;
+    const avail = menu.clientHeight;
+    if (!avail) return;
+    const need = nav.scrollHeight;
+    if (need <= avail + 1) return;
+    const canZoom = typeof CSS !== "undefined" && CSS.supports && CSS.supports("zoom", "1.1");
+    if (canZoom) {
+      let k = Math.max(0.45, Math.floor((avail / need) * 100) / 100);
+      nav.style.zoom = k;
+      let guard = 8;
+      while (menu.scrollHeight > menu.clientHeight + 1 && k > 0.46 && guard-- > 0) {
+        k = Math.max(0.45, Math.round((k - 0.05) * 100) / 100);
+        nav.style.zoom = k;
+      }
+    } else {
+      const k = Math.max(0.45, avail / need);
+      nav.style.transform = `scale(${k})`;
+      nav.style.transformOrigin = "top center";
+      nav.style.width = `${100 / k}%`;
+    }
+  };
+
   const finishClose = () => {
     menu.hidden = true;
     menu.classList.remove("is-open", "is-closing");
     burger.classList.remove("is-open");
-    burger.setAttribute("aria-expanded", "false");
-    burger.setAttribute("aria-label", "باز کردن منو");
-    document.body.classList.remove("menu-open");
+    resetMenuFit();
+    setScrollLock(false);
   };
 
   const close = (immediate = false) => {
@@ -2357,7 +2395,7 @@ if (themeBtn) {
     burger.setAttribute("aria-expanded", "false");
     burger.setAttribute("aria-label", "باز کردن منو");
     burger.classList.remove("is-open");
-    document.body.classList.remove("menu-open");
+    setScrollLock(false);
     if (immediate || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       finishClose();
       return;
@@ -2381,12 +2419,16 @@ if (themeBtn) {
     menu.classList.remove("is-closing");
     // دو فریم تا حالت اولیه ثبت شود و ترنزیشن باز شدن دیده شود
     requestAnimationFrame(() => {
-      requestAnimationFrame(() => menu.classList.add("is-open"));
+      requestAnimationFrame(() => {
+        menu.classList.add("is-open");
+        fitMenu();
+        setTimeout(fitMenu, 140);
+      });
     });
     burger.classList.add("is-open");
     burger.setAttribute("aria-expanded", "true");
     burger.setAttribute("aria-label", "بستن منو");
-    document.body.classList.add("menu-open");
+    setScrollLock(true);
   };
 
   burger.addEventListener("click", (event) => {
@@ -2394,6 +2436,8 @@ if (themeBtn) {
     if (menu.classList.contains("is-open")) close();
     else open();
   });
+  window.addEventListener("resize", fitMenu);
+  window.addEventListener("orientationchange", fitMenu);
 
   // آیتم‌های اکشن، همان دکمه‌های هدر دسکتاپ را فعال می‌کنند
   const actionMap = {
