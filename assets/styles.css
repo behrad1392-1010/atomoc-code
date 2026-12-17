@@ -1578,16 +1578,25 @@ input[type="file"] {
   line-height: 1;
 }
 /* منوی موبایل: کارت ویژه + سرفصل‌های گروه‌بندی */
+/* منوی موبایل: سرفصل‌های گروه‌بندی — تیتر + خط تزئینی محوشونده */
 .mobile-menu .mobile-section-title {
-  font-size: 0.68rem;
-  font-weight: 700;
-  color: #6f91c4;
-  text-transform: uppercase;
-  letter-spacing: 0.14em;
-  margin: 8px 0 2px;
-  padding: 0 22px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: #7fb2ef;
+  margin: 12px 20px 3px;
+  padding: 0;
   opacity: 1;
   transform: none;
+}
+.mobile-menu .mobile-section-title::after {
+  content: "";
+  flex: 1;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(to left, rgba(78, 156, 255, 0.5), rgba(78, 156, 255, 0));
 }
 .mobile-menu.is-open .mobile-section-title {
   opacity: 1;
@@ -1657,7 +1666,8 @@ input[type="file"] {
     padding: 8px 0 8px;
   }
   .mobile-menu .mobile-section-title {
-    margin: 6px 0 1px;
+    margin: 7px 18px 2px;
+    font-size: 0.7rem;
   }
   .mobile-menu .mobile-featured {
     padding: 8px 12px;
@@ -1675,8 +1685,8 @@ input[type="file"] {
     font-size: 0.83rem;
   }
   .mobile-menu .mobile-section-title {
-    margin: 4px 0 0;
-    font-size: 0.64rem;
+    margin: 5px 16px 1px;
+    font-size: 0.66rem;
   }
   .mobile-menu .mobile-featured {
     padding: 6px 10px;
@@ -2231,6 +2241,12 @@ body.light .mobile-menu button:active {
 }
 body.light .mobile-menu .mm-chevron {
   color: var(--dim);
+}
+body.light .mobile-menu .mobile-section-title {
+  color: var(--blue-dark);
+}
+body.light .mobile-menu .mobile-section-title::after {
+  background: linear-gradient(to left, rgba(36, 91, 168, 0.45), rgba(36, 91, 168, 0));
 }
 
 /* برد شناور آمار */
