@@ -3094,3 +3094,606 @@ body.light .code-bg-scan { background: linear-gradient(180deg, transparent, rgba
     transform: none !important;
   }
 }
+
+/* ============================================================
+   ===== صفحهٔ آموزش‌ها (tutorials.html) =====
+   ============================================================ */
+
+/* لینک فعال در هدر */
+a.nav-trigger {
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+a.nav-trigger:hover {
+  color: #fff;
+  background: rgba(78, 156, 255, 0.16);
+  border-color: rgba(78, 156, 255, 0.4);
+}
+.nav-trigger-active {
+  color: #fff !important;
+  background: linear-gradient(135deg, rgba(78, 156, 255, 0.28), rgba(71, 199, 216, 0.16)) !important;
+  border-color: rgba(78, 156, 255, 0.55) !important;
+  box-shadow: 0 0 18px rgba(78, 156, 255, 0.2);
+}
+body.light .nav-trigger-active {
+  color: #1d4fd8 !important;
+  background: linear-gradient(135deg, rgba(37, 99, 235, 0.14), rgba(13, 116, 144, 0.1)) !important;
+  border-color: rgba(37, 99, 235, 0.4) !important;
+}
+
+/* ---------- شبکهٔ دوره‌ها ---------- */
+.courses-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 18px;
+}
+
+.course-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 20px;
+  background: linear-gradient(165deg, rgba(16, 40, 68, 0.94), rgba(9, 24, 44, 0.97));
+  border: 1px solid rgba(94, 150, 214, 0.4);
+  box-shadow: 0 12px 30px rgba(2, 8, 18, 0.35);
+  cursor: pointer;
+  transition:
+    transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.32s ease,
+    border-color 0.32s ease;
+}
+.course-card:hover,
+.course-card:focus-visible {
+  transform: translateY(-8px);
+  border-color: rgba(78, 156, 255, 0.8);
+  box-shadow:
+    0 26px 54px rgba(2, 8, 18, 0.5),
+    0 0 0 1px rgba(78, 156, 255, 0.35),
+    0 0 40px rgba(78, 156, 255, 0.2);
+}
+.course-card:active {
+  transform: translateY(-3px) scale(0.99);
+}
+
+/* پوستر کاور دوره */
+.course-cover {
+  position: relative;
+  height: 158px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  isolation: isolate;
+}
+.course-cover.k1 { background: linear-gradient(135deg, #1d4fd8, #0d7490 60%, #0a2f52); }
+.course-cover.k2 { background: linear-gradient(135deg, #7c3aed, #2563eb 65%, #0e2f66); }
+.course-cover.k3 { background: linear-gradient(135deg, #0d9488, #2563eb 70%, #10264a); }
+.course-cover.k4 { background: linear-gradient(135deg, #db2777, #7c3aed 65%, #241a5e); }
+.course-cover.k5 { background: linear-gradient(135deg, #ea580c, #db2777 60%, #3b1050); }
+.course-cover.k6 { background: linear-gradient(135deg, #0891b2, #4f46e5 65%, #16214f); }
+/* درخشش متحرک روی پوستر */
+.course-cover::after {
+  content: "";
+  position: absolute;
+  inset: -60% -30%;
+  background: linear-gradient(115deg, transparent 42%, rgba(255, 255, 255, 0.28) 50%, transparent 58%);
+  translate: -120% 0;
+  transition: translate 0.9s ease;
+  pointer-events: none;
+  z-index: 2;
+}
+.course-card:hover .course-cover::after {
+  translate: 120% 0;
+}
+.course-cover-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: 0;
+}
+.course-emoji {
+  position: relative;
+  z-index: 1;
+  font-size: 4.2rem;
+  filter: drop-shadow(0 12px 22px rgba(0, 0, 0, 0.45));
+  animation: courseEmojiFloat 4.2s ease-in-out infinite;
+}
+@keyframes courseEmojiFloat {
+  0%, 100% { transform: translateY(0) rotate(-3deg); }
+  50% { transform: translateY(-12px) rotate(3deg); }
+}
+.course-orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(2px);
+  opacity: 0.5;
+  z-index: 0;
+  animation: courseOrbFloat 7s ease-in-out infinite;
+}
+.orb-a {
+  width: 90px;
+  height: 90px;
+  top: -24px;
+  right: -18px;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.5), transparent 70%);
+}
+.orb-b {
+  width: 130px;
+  height: 130px;
+  bottom: -50px;
+  left: -30px;
+  background: radial-gradient(circle, rgba(71, 199, 216, 0.55), transparent 70%);
+  animation-delay: -3s;
+}
+@keyframes courseOrbFloat {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(-14px, 12px) scale(1.12); }
+}
+.course-free-chip {
+  position: absolute;
+  bottom: 10px;
+  inset-inline-start: 12px;
+  z-index: 3;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #fff;
+  background: rgba(3, 10, 22, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 999px;
+  padding: 4px 11px;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.course-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 17px 18px 18px;
+  flex: 1;
+}
+.course-cat {
+  align-self: flex-start;
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #7dd3fc;
+  background: rgba(78, 156, 255, 0.14);
+  border: 1px solid rgba(78, 156, 255, 0.3);
+  border-radius: 999px;
+  padding: 3px 10px;
+}
+.course-body h3 {
+  font-size: 1.02rem;
+  font-weight: 800;
+  color: #fff;
+}
+.course-body p {
+  font-size: 0.8rem;
+  line-height: 1.95;
+  color: var(--muted);
+  flex: 1;
+}
+.course-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 6px;
+  padding-top: 12px;
+  border-top: 1px dashed rgba(78, 156, 255, 0.25);
+}
+.course-lessons {
+  font-size: 0.75rem;
+  color: var(--dim);
+  font-weight: 600;
+}
+.course-open {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #4e9cff;
+  transition: translate 0.25s ease, color 0.25s ease;
+}
+.course-card:hover .course-open {
+  color: #7dd3fc;
+  translate: -5px 0;
+}
+
+.course-empty {
+  grid-column: 1 / -1;
+}
+
+/* ---------- جزئیات دوره ---------- */
+.course-detail-head {
+  margin-bottom: 16px;
+}
+.course-hero {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 240px) minmax(0, 1fr);
+  gap: 22px;
+  padding: 24px;
+  border-radius: 22px;
+  overflow: hidden;
+  background: linear-gradient(160deg, rgba(13, 36, 64, 0.94), rgba(7, 21, 39, 0.97));
+  border: 1px solid rgba(78, 156, 255, 0.28);
+  box-shadow: 0 18px 44px rgba(1, 7, 18, 0.35);
+  animation: courseHeroIn 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes courseHeroIn {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.course-hero-cover {
+  position: relative;
+  min-height: 150px;
+  border-radius: 16px;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+}
+.course-hero-cover.k1 { background: linear-gradient(135deg, #1d4fd8, #0d7490 60%, #0a2f52); }
+.course-hero-cover.k2 { background: linear-gradient(135deg, #7c3aed, #2563eb 65%, #0e2f66); }
+.course-hero-cover.k3 { background: linear-gradient(135deg, #0d9488, #2563eb 70%, #10264a); }
+.course-hero-cover.k4 { background: linear-gradient(135deg, #db2777, #7c3aed 65%, #241a5e); }
+.course-hero-cover.k5 { background: linear-gradient(135deg, #ea580c, #db2777 60%, #3b1050); }
+.course-hero-cover.k6 { background: linear-gradient(135deg, #0891b2, #4f46e5 65%, #16214f); }
+.course-hero-cover .course-cover-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.course-hero-body h2 {
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: #fff;
+  margin: 10px 0 8px;
+}
+.course-hero-body > p {
+  font-size: 0.88rem;
+  line-height: 2;
+  color: var(--muted);
+}
+.course-hero-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin-top: 14px;
+}
+.course-hero-meta span {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--muted);
+  background: rgba(78, 156, 255, 0.1);
+  border: 1px solid rgba(78, 156, 255, 0.26);
+  border-radius: 999px;
+  padding: 5px 12px;
+}
+
+.course-lessons-heading {
+  margin-top: 30px;
+}
+
+/* ---------- لیست درس‌ها ---------- */
+.lessons-list {
+  list-style: none;
+  display: grid;
+  gap: 12px;
+  counter-reset: lesson;
+}
+.lesson-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 15px 17px;
+  border-radius: 16px;
+  background: linear-gradient(160deg, rgba(13, 36, 64, 0.88), rgba(7, 21, 39, 0.92));
+  border: 1px solid rgba(78, 156, 255, 0.2);
+  cursor: pointer;
+  overflow: hidden;
+  transition:
+    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.28s ease,
+    box-shadow 0.28s ease,
+    background 0.28s ease;
+}
+.lesson-item::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  background: linear-gradient(180deg, var(--blue), var(--teal));
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+.lesson-item:not(.is-locked):hover,
+.lesson-item:not(.is-locked):focus-visible {
+  transform: translateX(-6px);
+  border-color: rgba(78, 156, 255, 0.65);
+  box-shadow: 0 14px 30px rgba(2, 8, 18, 0.4), 0 0 24px rgba(78, 156, 255, 0.14);
+}
+.lesson-item:not(.is-locked):hover::before {
+  opacity: 1;
+}
+.lesson-item.is-locked {
+  cursor: pointer;
+  background: linear-gradient(160deg, rgba(11, 26, 46, 0.75), rgba(7, 18, 34, 0.8));
+  border-style: dashed;
+}
+.lesson-item.is-locked:hover {
+  border-color: rgba(251, 191, 36, 0.55);
+}
+.lesson-num {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 13px;
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: #fff;
+  background: linear-gradient(135deg, var(--blue), var(--blue-dark));
+  box-shadow: 0 8px 18px rgba(78, 156, 255, 0.35);
+}
+.lesson-item.is-locked .lesson-num {
+  background: linear-gradient(135deg, #475569, #334155);
+  box-shadow: none;
+}
+.lesson-info {
+  flex: 1;
+  min-width: 0;
+}
+.lesson-info h4 {
+  font-size: 0.94rem;
+  font-weight: 700;
+  color: #fff;
+}
+.lesson-poster-chip {
+  font-size: 0.7rem;
+  color: var(--dim);
+}
+.lesson-badge {
+  flex: none;
+  font-size: 0.7rem;
+  font-weight: 700;
+  border-radius: 999px;
+  padding: 4px 11px;
+  white-space: nowrap;
+}
+.lesson-badge.free {
+  color: #4ade80;
+  background: rgba(22, 163, 74, 0.16);
+  border: 1px solid rgba(74, 222, 128, 0.45);
+}
+.lesson-badge.open {
+  color: #7dd3fc;
+  background: rgba(78, 156, 255, 0.14);
+  border: 1px solid rgba(125, 211, 252, 0.4);
+}
+.lesson-badge.locked {
+  color: #fcd34d;
+  background: rgba(251, 191, 36, 0.12);
+  border: 1px solid rgba(252, 211, 77, 0.4);
+}
+.lesson-arrow {
+  flex: none;
+  font-size: 1.15rem;
+  color: var(--dim);
+  transition: translate 0.24s ease, color 0.24s ease;
+}
+.lesson-item:not(.is-locked):hover .lesson-arrow {
+  color: #4e9cff;
+  translate: -6px 0;
+}
+.lesson-item.no-lessons {
+  cursor: default;
+  justify-content: center;
+}
+.lesson-item.no-lessons h4 {
+  color: var(--dim);
+  font-weight: 500;
+}
+/* لرزش درس قفل‌شده */
+@keyframes lessonShake {
+  0%, 100% { translate: 0 0; }
+  20% { translate: -7px 0; }
+  40% { translate: 6px 0; }
+  60% { translate: -4px 0; }
+  80% { translate: 3px 0; }
+}
+.lesson-item.shake {
+  animation: lessonShake 0.42s ease;
+  border-color: rgba(251, 191, 36, 0.7);
+}
+
+/* پوستر داخل پنجرهٔ درس */
+.lesson-poster {
+  margin-bottom: 16px;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid var(--border-soft);
+}
+.lesson-poster img {
+  display: block;
+  width: 100%;
+  max-height: 340px;
+  object-fit: contain;
+  background: rgba(3, 10, 22, 0.5);
+}
+
+/* ---------- حالت روشن ---------- */
+body.light a.nav-trigger:hover {
+  color: #1d4fd8;
+  background: rgba(37, 99, 235, 0.1);
+}
+body.light .course-card {
+  background: linear-gradient(165deg, #ffffff, #f6faff);
+  border-color: #c9d8ef;
+  box-shadow: 0 12px 30px rgba(12, 28, 56, 0.12);
+}
+body.light .course-card:hover {
+  border-color: rgba(37, 99, 235, 0.55);
+  box-shadow: 0 26px 54px rgba(12, 28, 56, 0.18), 0 0 0 1px rgba(37, 99, 235, 0.2);
+}
+body.light .course-body h3 { color: #0f2138; }
+body.light .course-cat {
+  color: #1d4fd8;
+  background: rgba(37, 99, 235, 0.09);
+  border-color: rgba(37, 99, 235, 0.28);
+}
+body.light .course-open { color: #2563eb; }
+body.light .course-card:hover .course-open { color: #0d7490; }
+body.light .course-foot { border-top-color: rgba(37, 99, 235, 0.18); }
+body.light .course-free-chip {
+  background: rgba(255, 255, 255, 0.78);
+  color: #0f2138;
+  border-color: rgba(15, 33, 56, 0.18);
+}
+body.light .course-hero {
+  background: linear-gradient(160deg, #ffffff, #f4f8ff);
+  border-color: #c9d8ef;
+  box-shadow: 0 18px 44px rgba(12, 28, 56, 0.14);
+}
+body.light .course-hero-body h2 { color: #0f2138; }
+body.light .course-hero-meta span {
+  color: #3a5170;
+  background: rgba(37, 99, 235, 0.07);
+  border-color: rgba(37, 99, 235, 0.2);
+}
+body.light .lesson-item {
+  background: linear-gradient(160deg, #ffffff, #f7faff);
+  border-color: #c9d8ef;
+  box-shadow: 0 8px 20px rgba(12, 28, 56, 0.07);
+}
+body.light .lesson-item.is-locked {
+  background: linear-gradient(160deg, #f3f6fc, #eef3fb);
+  border-color: #c3d2ea;
+}
+body.light .lesson-item.is-locked:hover { border-color: rgba(217, 119, 6, 0.55); }
+body.light .lesson-info h4 { color: #0f2138; }
+body.light .lesson-num { color: #fff; }
+body.light .lesson-badge.free {
+  color: #15803d;
+  background: rgba(22, 163, 74, 0.1);
+  border-color: rgba(21, 128, 61, 0.35);
+}
+body.light .lesson-badge.open {
+  color: #1d4fd8;
+  background: rgba(37, 99, 235, 0.08);
+  border-color: rgba(29, 79, 216, 0.32);
+}
+body.light .lesson-badge.locked {
+  color: #a16207;
+  background: rgba(217, 119, 6, 0.1);
+  border-color: rgba(161, 98, 7, 0.35);
+}
+body.light .lesson-arrow { color: #5b7196; }
+
+/* ---------- پنل مدیریت آموزش‌ها ---------- */
+.course-lessons-admin {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px dashed rgba(78, 156, 255, 0.28);
+  animation: slideDown 0.28s ease;
+}
+.course-lessons-admin h5 {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 12px;
+}
+.lesson-admin-list {
+  list-style: none;
+  display: grid;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.lesson-admin-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 13px;
+  background: var(--surface-3);
+  border: 1px solid var(--border-soft);
+  border-radius: 11px;
+  font-size: 0.83rem;
+}
+.lesson-admin-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  color: var(--text);
+}
+.lesson-admin-list .item-actions {
+  margin-top: 0;
+}
+.lesson-form {
+  background: var(--surface-3);
+  border: 1px solid var(--border-soft);
+  border-radius: 13px;
+  padding: 15px;
+}
+.lesson-form .form-message {
+  margin-top: 10px;
+}
+body.light .lesson-admin-list li {
+  background: rgba(37, 99, 235, 0.05);
+  border-color: #c9d8ef;
+}
+body.light .lesson-form {
+  background: rgba(37, 99, 235, 0.04);
+  border-color: #c9d8ef;
+}
+body.light .course-lessons-admin {
+  border-top-color: rgba(37, 99, 235, 0.25);
+}
+
+/* ---------- موبایل ---------- */
+@media (max-width: 760px) {
+  .courses-grid {
+    grid-template-columns: 1fr;
+    gap: 15px;
+  }
+  .course-cover { height: 140px; }
+  .course-emoji { font-size: 3.5rem; }
+  .course-hero {
+    grid-template-columns: 1fr;
+    gap: 16px;
+    padding: 18px;
+  }
+  .course-hero-cover { min-height: 130px; }
+  .lesson-item { gap: 11px; padding: 13px 13px; }
+  .lesson-num { width: 36px; height: 36px; border-radius: 11px; font-size: 0.82rem; }
+  .lesson-info h4 { font-size: 0.87rem; }
+  .lesson-badge { font-size: 0.64rem; padding: 3px 8px; }
+}
+
+/* ---------- کاهش حرکت ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .course-emoji,
+  .course-orb,
+  .course-cover::after,
+  .lesson-item.shake {
+    animation: none !important;
+  }
+  .course-card,
+  .lesson-item,
+  .course-open,
+  .lesson-arrow {
+    transition: none !important;
+  }
+  .course-card:hover { transform: none !important; }
+}
