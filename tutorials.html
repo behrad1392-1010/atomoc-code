@@ -7,10 +7,10 @@
     <link rel="stylesheet" href="./assets/styles.css" />
   </head>
   <body id="top" class="light">
-    <!-- هدر سایت -->
+    <!-- هدر سایت (دقیقاً مثل صفحهٔ اصلی) -->
     <header class="site-header">
       <div class="header-inner">
-        <a class="brand" href="./index.html" aria-label="صفحه اصلی انجمن">
+        <a class="brand" href="./index.html" aria-label="صفحه اصلی مسابقات">
           <span class="brand-icon">⚛️</span>
           <span class="brand-text">
             <strong>انجمن برنامه‌نویسی</strong>
@@ -18,10 +18,31 @@
           </span>
         </a>
         <nav class="header-nav" aria-label="منوی اصلی">
-          <a class="nav-trigger" href="./index.html">🏠 صفحه اصلی</a>
+          <div class="nav-dropdown">
+            <button type="button" class="nav-trigger" data-dropdown="explore" aria-expanded="false">
+              🧭 بخش‌ها <span class="nav-caret">▾</span>
+            </button>
+            <div class="nav-menu" id="menu-explore" hidden>
+              <a href="./index.html#floatingBoard">📊 داشبورد و اعلامیه‌ها</a>
+              <a href="./index.html#publicSection">🎯 مسابقات فعال</a>
+              <a href="./index.html#rankingSection">🏆 رتبه‌بندی هفتگی</a>
+              <a href="./index.html#aboutSection">ℹ️ دربارهٔ انجمن</a>
+              <a href="./index.html#guideSection">📚 راهنمای شرکت</a>
+              <a href="./tutorials.html">🎓 آموزش‌های انجمن</a>
+            </div>
+          </div>
+          <div class="nav-dropdown">
+            <button type="button" class="nav-trigger" data-dropdown="dashboard" aria-expanded="false">
+              📊 داشبورد <span class="nav-caret">▾</span>
+            </button>
+            <div class="nav-menu" id="menu-dashboard" hidden>
+              <a href="./index.html">🔄 بروزرسانی مسابقات</a>
+              <a href="./index.html">📋 پاسخ‌های من</a>
+              <a href="./index.html">🔐 ورود مدیر</a>
+            </div>
+          </div>
           <a class="nav-trigger nav-trigger-active" href="./tutorials.html" aria-current="page">📚 آموزش‌ها</a>
-          <a class="nav-trigger" href="./index.html#publicSection">🎯 مسابقات</a>
-          <a class="nav-trigger" href="./index.html#rankingSection">🏆 رتبه‌بندی</a>
+          <button type="button" id="accountBtn" class="nav-trigger">👤 ثبت‌نام / حساب کاربری</button>
           <button type="button" id="themeToggle" class="nav-trigger">☀️</button>
           <span class="live-indicator"><i></i> آنلاین</span>
         </nav>
@@ -33,14 +54,17 @@
       </div>
     </header>
 
-    <!-- منوی موبایل -->
+    <!-- منوی موبایل (مثل صفحهٔ اصلی) -->
     <div class="mobile-menu" id="mobileMenu" hidden>
       <nav aria-label="منوی موبایل">
-        <a href="./index.html">🏠 صفحه اصلی <span class="mm-chevron">‹</span></a>
-        <a href="./tutorials.html">📚 آموزش‌ها <span class="mm-chevron">‹</span></a>
+        <a href="./index.html#floatingBoard">📊 داشبورد و اعلامیه‌ها <span class="mm-chevron">‹</span></a>
         <a href="./index.html#publicSection">🎯 مسابقات فعال <span class="mm-chevron">‹</span></a>
-        <a href="./index.html#rankingSection">🏆 رتبه‌بندی هفتگی <span class="mm-chevron">‹</span></a>
         <a href="./index.html#guideSection">📚 راهنمای شرکت <span class="mm-chevron">‹</span></a>
+        <a href="./tutorials.html">🎓 آموزش‌های انجمن <span class="mm-chevron">‹</span></a>
+        <a href="./index.html#rankingSection">🏆 رتبه‌بندی هفتگی <span class="mm-chevron">‹</span></a>
+        <a href="./index.html#announcementsSection">📢 اعلامیه‌ها <span class="mm-chevron">‹</span></a>
+        <button type="button" data-mobile-action="account">👤 ثبت‌نام / حساب کاربری <span class="mm-chevron">‹</span></button>
+        <button type="button" data-mobile-action="admin">🔐 ورود مدیر <span class="mm-chevron">‹</span></button>
         <a href="./index.html#aboutSection">ℹ️ دربارهٔ انجمن <span class="mm-chevron">‹</span></a>
         <button type="button" data-mobile-action="theme">☀️ تم روشن / تیره <span class="mm-chevron">‹</span></button>
       </nav>
