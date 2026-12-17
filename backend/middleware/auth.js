@@ -49,4 +49,17 @@ function optionalTeacher(req, res, next) {
   next();
 }
 
-module.exports = { requireTeacher, requireUser, optionalTeacher };
+/** اگر توکن کاربر ثبت‌نام‌شده معتبر بود req.userId را پر می‌کند، وگرنه بدون خطا ادامه می‌دهد */
+function optionalUser(req, res, next) {
+  const token = readToken(req);
+  req.userId = null;
+  try {
+    const payload = token ? jwt.verify(token, JWT_SECRET) : null;
+    if (payload && payload.role === "user" && payload.userId) {
+      req.userId = Number(payload.userId);
+    }
+  } catch { /* بدون توکن/توکن نامعتبر = بازدیدکننده عادی */ }
+  next();
+}
+
+module.exports = { requireTeacher, requireUser, optionalTeacher, optionalUser };
