@@ -68,12 +68,25 @@ function descriptionParagraphs(value) {
 function contestDescriptionBlock(contest) {
   const text = String(contest.description || "").trim();
   if (!text) {
+    // اگر فقط کد مسابقه ثبت شده باشد، پیام «بدون توضیحات» نمایش داده نمی‌شود
+    if (String(contest.code_block || "").trim()) return "";
     return '<p class="contest-description empty">برای این مسابقه توضیحات متنی ثبت نشده است، فایل‌های ضمیمه را بررسی کنید.</p>';
   }
   const long = text.length > 240 || (text.match(/\n/g) || []).length >= 3;
-  return `
+  return ` 
     <div class="contest-description">${descriptionParagraphs(text)}</div>
     ${long ? `<button type="button" class="description-more" data-action="open-description" data-id="${contest.id}">📖 مطالعهٔ کامل توضیحات</button>` : ""}`;
+}
+
+/** بلوک کد مسابقه: فاصله‌ها و خطوط دقیقاً حفظ می‌شوند و LTR نمایش داده می‌شود */
+function contestCodeBlock(contest) {
+  const code = String(contest.code_block || "");
+  if (!code.trim()) return "";
+  return `
+    <div class="contest-code">
+      <div class="contest-code-head"><span>💻 کد مسابقه</span></div>
+      <pre dir="ltr"><code>${escapeHtml(code)}</code></pre>
+    </div>`;
 }
 
 function formatDate(value) {
@@ -1114,6 +1127,7 @@ function renderPublicContests() {
         </div>
         <h3>${escapeHtml(contest.title)}</h3>
         ${contestDescriptionBlock(contest)}
+        ${contestCodeBlock(contest)}
         ${tags.length ? `<div class="tag-row">${tags.map((tag) => `<span class="tag">${escapeHtml(tag)}</span>`).join("")}</div>` : ""}
         ${fileListHtml(contest.files)}
         <div class="card-footer">
@@ -1398,6 +1412,7 @@ function renderAdminContests() {
         <div class="admin-item-meta">
           <span>📅 ${escapeHtml(deadline.text)}</span>
           <span>👥 ${contest.submission_count ?? 0} پاسخ</span>
+          ${contest.code_block ? "<span>💻 کد مسابقه دارد</span>" : ""}
           ${tags.length ? `<span>🏷️ ${escapeHtml(tags.join(" · "))}</span>` : ""}
         </div>
         ${fileListHtml(contest.files)}
@@ -1426,6 +1441,7 @@ function renderAdminContests() {
               </div>
             </div>
             <div class="field full"><label>توضیحات</label><textarea name="description">${escapeHtml(contest.description || "")}</textarea></div>
+            <div class="field full"><label>💻 کد مسابقه</label><textarea name="code_block" class="code-input" dir="ltr" spellcheck="false" autocomplete="off" rows="8">${escapeHtml(contest.code_block || "")}</textarea></div>
             ${contest.files.length ? `
               <div class="field full">
                 <label>حذف فایلهای فعلی (علامت بزنید):</label>
@@ -2057,6 +2073,7 @@ document.addEventListener("submit", async (event) => {
     const formData = new FormData();
     formData.append("title", $("#contestTitle").value.trim());
     formData.append("description", $("#contestDescription").value.trim());
+    formData.append("code_block", $("#contestCode").value.replace(/\r\n/g, "\n"));
     formData.append("difficulty", $("#contestDifficulty").value);
     formData.append("tags", $("#contestTags").value.trim());
     formData.append("deadline", resolveDeadline(form, $("#contestDeadlinePreset").value));
@@ -2228,6 +2245,7 @@ document.addEventListener("submit", async (event) => {
     const formData = new FormData();
     formData.append("title", $('[name="title"]', form).value.trim());
     formData.append("description", $('[name="description"]', form).value.trim());
+    formData.append("code_block", $('[name="code_block"]', form).value.replace(/\r\n/g, "\n"));
     formData.append("difficulty", $('[name="difficulty"]', form).value);
     formData.append("tags", $('[name="tags"]', form).value.trim());
     formData.append("deadline", resolveDeadline(form, $('[name="deadline_preset"]', form).value));
