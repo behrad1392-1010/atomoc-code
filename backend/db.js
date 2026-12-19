@@ -16,6 +16,7 @@ const SQLITE_SCHEMA = `
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
     title       TEXT NOT NULL,
     description TEXT NOT NULL DEFAULT '',
+    code_block  TEXT NOT NULL DEFAULT '',
     difficulty  TEXT NOT NULL DEFAULT 'متوسط',
     tags        TEXT NOT NULL DEFAULT '',
     deadline    TEXT,
@@ -120,6 +121,7 @@ const POSTGRES_SCHEMA = `
     id          BIGSERIAL PRIMARY KEY,
     title       TEXT NOT NULL,
     description TEXT NOT NULL DEFAULT '',
+    code_block  TEXT NOT NULL DEFAULT '',
     difficulty  TEXT NOT NULL DEFAULT 'متوسط',
     tags        TEXT NOT NULL DEFAULT '',
     deadline    TEXT,
@@ -223,6 +225,7 @@ const POSTGRES_SCHEMA = `
   ALTER TABLE submissions ADD COLUMN IF NOT EXISTS ai_used BOOLEAN NOT NULL DEFAULT FALSE;
   ALTER TABLE submissions ADD COLUMN IF NOT EXISTS school_name TEXT NOT NULL DEFAULT '';
   ALTER TABLE submissions ADD COLUMN IF NOT EXISTS grade TEXT NOT NULL DEFAULT '';
+  ALTER TABLE contests ADD COLUMN IF NOT EXISTS code_block TEXT NOT NULL DEFAULT '';
   CREATE INDEX IF NOT EXISTS idx_contests_active ON contests(active);
   CREATE INDEX IF NOT EXISTS idx_submissions_contest ON submissions(contest_id);
   CREATE INDEX IF NOT EXISTS idx_submissions_viewer ON submissions(viewer_hash);
@@ -302,6 +305,12 @@ async function initDb() {
       } catch (err) {
         if (!/duplicate column/i.test(String(err.message))) throw err;
       }
+    }
+    // مهاجرت دیتابیس‌های قدیمی که ستون code_block مسابقات را ندارند
+    try {
+      sqliteDb.exec("ALTER TABLE contests ADD COLUMN code_block TEXT NOT NULL DEFAULT ''");
+    } catch (err) {
+      if (!/duplicate column/i.test(String(err.message))) throw err;
     }
     return;
   }
