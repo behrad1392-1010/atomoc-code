@@ -38,6 +38,10 @@ router.post("/register", async (req, res, next) => {
     const password = String(req.body?.password || "");
     if (!fullName || !school || !grade || !password) return res.status(400).json({ error: "لطفا تمام فیلدهای ستاره‌دار را تکمیل کنید" });
     if (fullName.length > 100 || school.length > 120 || grade.length > 40 || mobile.length > 20) return res.status(400).json({ error: "طول یکی از اطلاعات واردشده بیش از حد مجاز است" });
+    // نام و مدرسه فقط حروف (فارسی/لاتین)، نشانه‌گذاری، رقم و فاصله — برای لیست‌های تمیز مدیر
+    const identityPattern = /^[\p{L}\p{M}\p{N}\s\-'.]{2,}$/u;
+    if (!identityPattern.test(fullName)) return res.status(400).json({ error: "نام و فامیل باید فقط شامل حروف، رقم و فاصله باشد" });
+    if (!identityPattern.test(school)) return res.status(400).json({ error: "نام مدرسه باید فقط شامل حروف، رقم و فاصله باشد" });
     if (password.length < 8) return res.status(400).json({ error: "رمز عبور باید حداقل ۸ کاراکتر باشد" });
     const passwordHash = await hashPassword(password);
     const result = await db.run(
