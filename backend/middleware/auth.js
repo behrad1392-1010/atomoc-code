@@ -62,4 +62,24 @@ function optionalUser(req, res, next) {
   next();
 }
 
-module.exports = { requireTeacher, requireUser, optionalTeacher, optionalUser };
+/** شرکت در مسابقه فقط برای کاربر ثبت‌نام‌شده یا معلم — بدون ثبت‌نام پذیرفته نمی‌شود */
+function requireUserOrTeacher(req, res, next) {
+  const token = readToken(req);
+  if (!token) {
+    return res.status(401).json({ error: "برای شرکت در مسابقه ابتدا باید ثبت‌نام کنید" });
+  }
+  try {
+    const payload = jwt.verify(token, JWT_SECRET);
+    if (payload && payload.role === "teacher") {
+      req.teacher = true;
+      return next();
+    }
+    if (payload && payload.role === "user" && payload.userId) {
+      req.userId = Number(payload.userId);
+      return next();
+    }
+  } catch { /* توکن نامعتبر یا منقضی‌شده */ }
+  return res.status(401).json({ error: "نشست شما معتبر نیست؛ دوباره ثبت‌نام کنید" });
+}
+
+module.exports = { requireTeacher, requireUser, requireUserOrTeacher, optionalTeacher, optionalUser };
