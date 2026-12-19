@@ -9,7 +9,9 @@ const uploadContestFiles = uploader("contests", { field: "files", maxCount: 5 })
 const DIFFICULTIES = ["آسان", "متوسط", "سخت"];
 
 function clean(value, max = 2000) {
-  return String(value ?? "").trim().slice(0, max);
+  // FormData طبق استاندارد HTML خطوط جدید را به CRLF تبدیل می‌کند؛
+  // برای حفظ دقیق فاصله‌های کد، همه‌جا به LF نرمال می‌کنیم.
+  return String(value ?? "").replace(/\r\n/g, "\n").trim().slice(0, max);
 }
 
 function parseTags(value) {
@@ -102,11 +104,12 @@ router.get("/", optionalTeacher, async (req, res) => {
 router.post("/", requireTeacher, uploadContestFiles, async (req, res) => {
   const title = clean(req.body.title, 120);
   const description = clean(req.body.description, 5000);
+  const codeBlock = clean(req.body.code_block, 20000);
   const files = req.files || [];
 
   if (!title) return res.status(400).json({ error: "عنوان مسابقه الزامی است" });
-  if (!description && files.length === 0) {
-    return res.status(400).json({ error: "توضیحات یا حداقل یک فایل برای مسابقه لازم است" });
+  if (!description && !codeBlock && files.length === 0) {
+    return res.status(400).json({ error: "توضیحات، کد مسابقه یا حداقل یک فایل برای مسابقه لازم است" });
   }
 
   const difficulty = DIFFICULTIES.includes(req.body.difficulty) ? req.body.difficulty : "متوسط";
@@ -118,9 +121,9 @@ router.post("/", requireTeacher, uploadContestFiles, async (req, res) => {
     await persistUploads("contests", files);
     await transaction(async (tx) => {
       const result = await tx.run(
-        `INSERT INTO contests (title, description, difficulty, tags, deadline, active, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?)`,
-        [title, description, difficulty, parseTags(req.body.tags), deadline, active, new Date().toISOString()]
+        `INSERT INTO contests (title, description, code_block, difficulty, tags, deadline, active, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        [title, description, codeBlock, difficulty, parseTags(req.body.tags), deadline, active, new Date().toISOString()]
       );
       newId = Number(result.lastInsertRowid);
       await insertFiles(tx, newId, files);
@@ -153,6 +156,10 @@ router.patch("/:id", requireTeacher, uploadContestFiles, async (req, res) => {
   if (req.body.description !== undefined) {
     updates.push("description = ?");
     values.push(clean(req.body.description, 5000));
+  }
+  if (req.body.code_block !== undefined) {
+    updates.push("code_block = ?");
+    values.push(clean(req.body.code_block, 20000));
   }
   if (req.body.difficulty !== undefined) {
     updates.push("difficulty = ?");
