@@ -1112,6 +1112,9 @@ function renderPublicContests() {
     return;
   }
 
+  // مدیر (معلم) فیلدهای اطلاعاتی را خودش وارد می‌کند؛ کاربر عادی اطلاعاتش را اصلاً نمی‌پرسیم (از ثبت‌نام می‌آید)
+  const isTeacher = Boolean(state.token);
+
   grid.innerHTML = contests.map((contest) => {
     const deadline = deadlineLabel(contest.deadline);
     const tags = String(contest.tags || "").split(",").map((tag) => tag.trim()).filter(Boolean);
@@ -1134,6 +1137,7 @@ function renderPublicContests() {
           <button type="button" class="btn btn-primary btn-block" data-action="toggle-answer">${canSubmitAnswers() ? "ارسال پاسخ" : "ثبت نام"}</button>
           <form class="answer-form" hidden>
             <div class="form-grid">
+              ${isTeacher ? `
               <div class="field full">
                 <label for="answer-name-${contest.id}">نام و نام خانوادگی *</label>
                 <input id="answer-name-${contest.id}" type="text" class="answer-name" maxlength="60" minlength="2" placeholder="مثال: علی محمدی" required />
@@ -1148,7 +1152,10 @@ function renderPublicContests() {
                 <label for="answer-grade-${contest.id}">پایه *</label>
                 <input id="answer-grade-${contest.id}" type="text" class="answer-grade" maxlength="20" minlength="1" placeholder="مثال: پایه ۱۲" required />
                 <small>فقط حروف، رقم و فاصله مجاز است.</small>
-              </div>
+              </div>` : `
+              <div class="field full">
+                <p class="answer-note">👤 نام، مدرسه و پایه شما خودکار از حساب ثبت‌نام‌شده‌تان گرفته می‌شود؛ فقط توضیح یا فایل پاسخ را وارد کنید.</p>
+              </div>`}
               <div class="field full">
                 <label for="answer-text-${contest.id}">توضیح پاسخ</label>
                 <textarea id="answer-text-${contest.id}" class="answer-text" minlength="10" maxlength="10000" placeholder="رویکرد خودتان را توضیح دهید..."></textarea>
@@ -1192,23 +1199,15 @@ function canSubmitAnswers() {
   return Boolean(state.userToken || state.token);
 }
 
-/** فیلدهای نام، مدرسه و پایه را از اطلاعات حساب کاربر پر می‌کند */
-function prefillAnswerForm(form) {
-  if (!form || !state.currentUser) return;
-  const nameInput = $(".answer-name", form);
-  const schoolInput = $(".answer-school", form);
-  const gradeInput = $(".answer-grade", form);
-  if (nameInput) nameInput.value = state.currentUser.fullName || "";
-  if (schoolInput) schoolInput.value = state.currentUser.school || "";
-  if (gradeInput) gradeInput.value = state.currentUser.grade || "";
-}
-
 async function submitAnswer(form) {
+  // بدون ثبت‌نام (یا ورود مدیر) ارسال ممکن نیست
+  if (!canSubmitAnswers()) {
+    showAccountModal();
+    return;
+  }
   const card = form.closest(".contest-card");
   const contestId = Number(card.dataset.id);
-  const name = $(".answer-name", form).value.trim();
-  const school = $(".answer-school", form).value.trim();
-  const grade = $(".answer-grade", form).value.trim();
+  const isTeacher = Boolean(state.token);
   const explanation = $(".answer-text", form).value.trim();
   const file = $(".answer-file", form).files[0];
   const message = $(".form-message", form);
@@ -1217,21 +1216,42 @@ async function submitAnswer(form) {
   message.className = "form-message";
   message.textContent = "";
 
-  if (!/^[\p{L}\s\-'.]{2,60}$/u.test(name)) {
-    message.className = "form-message error";
-    message.textContent = "نام باید فقط شامل حروف باشد و حداقل ۲ کاراکتر داشته باشد.";
-    return;
+  // نام/مدرسه/پایه: مدیر خودش وارد می‌کند؛ کاربر عادی از حساب ثبت‌نام‌شده گرفته می‌شود
+  let name = "";
+  let school = "";
+  let grade = "";
+  if (isTeacher) {
+    name = $(".answer-name", form)?.value.trim() || "";
+    school = $(".answer-school", form)?.value.trim() || "";
+    grade = $(".answer-grade", form)?.value.trim() || "";
+    if (!/^[\p{L}\s\-'.]{2,60}$/u.test(name)) {
+      message.className = "form-message error";
+      message.textContent = "نام باید فقط شامل حروف باشد و حداقل ۲ کاراکتر داشته باشد.";
+      return;
+    }
+    if (!/^[\p{L}\s\-'.]{2,60}$/u.test(school)) {
+      message.className = "form-message error";
+      message.textContent = "نام مدرسه باید فقط شامل حروف باشد و حداقل ۲ کاراکتر داشته باشد.";
+      return;
+    }
+    if (!/^[\p{L}\s\p{Nd}\-'.]{1,20}$/u.test(grade)) {
+      message.className = "form-message error";
+      message.textContent = "پایه معتبر نیست؛ فقط حروف، رقم و فاصله مجاز است.";
+      return;
+    }
+  } else {
+    if (!state.currentUser) await restoreUserSession();
+    const user = state.currentUser;
+    name = (user && (user.fullName || user.full_name || user.fullname)) || "";
+    school = (user && user.school) || "";
+    grade = (user && user.grade) || "";
+    if (!name || !school || !grade) {
+      message.className = "form-message error";
+      message.textContent = "اطلاعات حساب شما کامل نیست؛ دوباره ثبت‌نام کنید.";
+      return;
+    }
   }
-  if (!/^[\p{L}\s\-'.]{2,60}$/u.test(school)) {
-    message.className = "form-message error";
-    message.textContent = "نام مدرسه باید فقط شامل حروف باشد و حداقل ۲ کاراکتر داشته باشد.";
-    return;
-  }
-  if (!/^[\p{L}\s\p{Nd}\-'.]{1,20}$/u.test(grade)) {
-    message.className = "form-message error";
-    message.textContent = "پایه معتبر نیست؛ فقط حروف، رقم و فاصله مجاز است.";
-    return;
-  }
+
   if (!explanation && !file) {
     message.className = "form-message error";
     message.textContent = "توضیح متنی یا فایل پاسخ الزامی است.";
@@ -1255,20 +1275,30 @@ async function submitAnswer(form) {
   button.disabled = true;
   button.textContent = "در حال ارسال...";
   try {
-    // auth: true → اگر کاربر مدیر وارد پنل شده باشد، توکن معلم همراه ارسال می‌شود تا بتواند چند پاسخ بفرستد
-    const result = await api("/submissions", { method: "POST", body: formData, auth: true });
+    // مدیر: توکن معلم (چند پاسخ مجاز) — کاربر عادی: توکن ثبت‌نام (اطلاعات از حساب)
+    const options = { method: "POST", body: formData };
+    if (isTeacher) options.auth = true;
+    else options.userAuth = true;
+    const result = await api("/submissions", options);
     if (result.viewer_token) localStorage.setItem(VIEWER_KEY, result.viewer_token);
     form.reset();
-    // برای ارسال‌های بعدی (مخصوصاً مدیر) فیلدهای اطلاعاتی دوباره پر می‌شوند
-    prefillAnswerForm(form);
     message.className = "form-message success";
-    message.textContent = state.token
+    message.textContent = isTeacher
       ? "✅ پاسخ ذخیره شد. به‌عنوان مدیر می‌توانید پاسخ‌های بیشتری هم برای همین مسابقه بفرستید."
       : "✅ پاسخ شما با موفقیت ذخیره شد.";
-    showToast(state.token ? "پاسخ مدیر ثبت شد؛ می‌توانید چند پاسخ برای یک سوال بفرستید." : "پاسخ شما ثبت شد. از دکمه «پاسخهای من» میتوانید وضعیت آن را ببینید.");
+    showToast(isTeacher ? "پاسخ مدیر ثبت شد؛ می‌توانید چند پاسخ برای یک سوال بفرستید." : "پاسخ شما ثبت شد. از دکمه «پاسخهای من» میتوانید وضعیت آن را ببینید.");
     // اگر پنل مدیریت باز است، لیست پاسخ‌ها بلافاصله تازه می‌شود
-    if (state.token && !$("#adminSection").hidden) loadSubmissions();
+    if (isTeacher && !$("#adminSection").hidden) loadSubmissions();
   } catch (err) {
+    // توکن منقضی/نامعتبر کاربر → پاک شود و دوباره ثبت‌نام کند
+    if (err.status === 401 && !isTeacher) {
+      state.userToken = ""; state.currentUser = null;
+      localStorage.removeItem("atomic_user_token");
+      renderPublicContests();
+      showToast(err.message, "error");
+      showAccountModal();
+      return;
+    }
     message.className = "form-message error";
     message.textContent = err.message;
   } finally {
@@ -1640,6 +1670,15 @@ document.addEventListener("click", async (event) => {
       showAccountModal();
       return;
     }
+    // اگر توکن کاربر قدیمی/منقضی باشد، اینجا بررسی و در صورت نیاز پاک می‌شود
+    if (!state.token && !state.currentUser && state.userToken) {
+      await restoreUserSession();
+      if (!state.userToken) {
+        renderPublicContests();
+        showAccountModal();
+        return;
+      }
+    }
     const form = $(".answer-form", button.closest(".contest-card"));
     form.hidden = !form.hidden;
     const defaultLabel = canSubmitAnswers() ? "ارسال پاسخ" : "ثبت نام";
@@ -1647,9 +1686,9 @@ document.addEventListener("click", async (event) => {
     if (!form.hidden) {
       // همین لحظه‌ای که فرم باز می‌شود، بک‌اند را گرم می‌کنیم
       pingBackend(20000);
-      // اگر کاربر ثبت‌نام کرده، فیلدهای نام، مدرسه و پایه را از اطلاعات حساب پر کن
-      prefillAnswerForm(form);
-      $(".answer-name", form).focus();
+      // کاربر عادی فقط توضیح/فایل دارد؛ مدیر روی اولین فیلدش می‌نشیند
+      const firstField = $(".answer-name", form) || $(".answer-text", form);
+      if (firstField) firstField.focus();
     }
     return;
   }
@@ -2497,6 +2536,8 @@ $("#deleteAccountBtn").addEventListener("click", async () => {
     localStorage.removeItem("atomic_user_token");
     $("#accountModal").hidden = true;
     showToast("حساب کاربری حذف شد.");
+    // دکمهٔ کارت‌های مسابقه به «ثبت نام» برگردد
+    if (state.contests.length) renderPublicContests();
   } catch (err) { showToast(err.message, "error"); }
 });
 $("#adminLoginBtn").addEventListener("click", () => $("#loginModal").hidden = false);
