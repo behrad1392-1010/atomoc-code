@@ -2,7 +2,7 @@
 const express = require("express");
 const crypto = require("crypto");
 const { db } = require("../db");
-const { requireTeacher, optionalTeacher } = require("../middleware/auth");
+const { requireTeacher, requireUserOrTeacher } = require("../middleware/auth");
 const { uploader, persistUploads, removeStoredFile, readStoredFile } = require("../uploads");
 const { createLimiter } = require("../rateLimit");
 
@@ -54,15 +54,17 @@ async function sendStoredFile(res, subdir, storedName, originalName) {
   file.stream.pipe(res);
 }
 
-// POST /api/submissions — ارسال پاسخ (عمومی): نام + نام مدرسه + پایه + توضیح + فایل اختیاری
+// POST /api/submissions — ارسال پاسخ: فقط کاربر ثبت‌نام‌شده یا معلم (مدیر)
+// اطلاعات نام/مدرسه/پایه برای کاربران عادی از حساب ثبت‌نام‌شده گرفته می‌شود
 // اگر کاربر مدیر (معلم واردشده) باشد می‌تواند چند پاسخ برای یک مسابقه ارسال کند
-router.post("/", optionalTeacher, submitLimiterForGuest, uploadSubmission, async (req, res) => {
+router.post("/", requireUserOrTeacher, submitLimiterForGuest, uploadSubmission, async (req, res) => {
   const contestId = Number(req.body.contest_id);
-  const name = String(req.body.participant_name || "").trim().slice(0, 60);
-  const school = String(req.body.school_name || "").trim().slice(0, 60);
-  const grade = String(req.body.grade || "").trim().slice(0, 20);
+  let name = String(req.body.participant_name || "").trim().slice(0, 120);
+  let school = String(req.body.school_name || "").trim().slice(0, 120);
+  let grade = String(req.body.grade || "").trim().slice(0, 40);
   const explanation = String(req.body.explanation || "").trim().slice(0, 10000);
   const file = req.file;
+  let userId = null;
 
   let viewerToken = String(req.body.viewer_token || "").trim();
   let issuedToken = null;
@@ -76,21 +78,42 @@ router.post("/", optionalTeacher, submitLimiterForGuest, uploadSubmission, async
     if (file) await removeStoredFile("submissions", file.filename);
   };
 
+  // کاربر عادی: نام، مدرسه و پایه فقط از حساب ثبت‌نام‌شده خوانده می‌شود
+  if (!req.teacher) {
+    const user = await db.get("SELECT id, full_name, school, grade FROM users WHERE id = ?", [req.userId]);
+    if (!user) {
+      await cleanupFile();
+      return res.status(401).json({ error: "حساب کاربری شما پیدا نشد؛ دوباره ثبت‌نام کنید" });
+    }
+    userId = Number(user.id);
+    name = String(user.full_name || "").trim().slice(0, 120);
+    school = String(user.school || "").trim().slice(0, 120);
+    grade = String(user.grade || "").trim().slice(0, 40);
+  }
+
   if (!Number.isInteger(contestId) || contestId <= 0) {
     await cleanupFile();
     return res.status(400).json({ error: "مسابقه مشخص نشده است" });
   }
-  if (!validName(name)) {
-    await cleanupFile();
-    return res.status(400).json({ error: "نام باید فقط شامل حروف باشد و بین ۲ تا ۶۰ کاراکتر باشد" });
-  }
-  if (!validSchoolName(school)) {
-    await cleanupFile();
-    return res.status(400).json({ error: "نام مدرسه باید فقط شامل حروف باشد و بین ۲ تا ۶۰ کاراکتر باشد" });
-  }
-  if (!validGrade(grade)) {
-    await cleanupFile();
-    return res.status(400).json({ error: "پایه معتبر نیست؛ فقط حروف، رقم و فاصله مجاز است" });
+  if (!req.teacher) {
+    // برای کاربران عادی اطلاعات از ثبت‌نام می‌آید؛ فقط خالی نبودن کنترل می‌شود
+    if (!name || !school || !grade) {
+      await cleanupFile();
+      return res.status(400).json({ error: "اطلاعات حساب شما کامل نیست؛ ثبت‌نام را تکمیل کنید" });
+    }
+  } else {
+    if (!validName(name)) {
+      await cleanupFile();
+      return res.status(400).json({ error: "نام باید فقط شامل حروف باشد و بین ۲ تا ۶۰ کاراکتر باشد" });
+    }
+    if (!validSchoolName(school)) {
+      await cleanupFile();
+      return res.status(400).json({ error: "نام مدرسه باید فقط شامل حروف باشد و بین ۲ تا ۶۰ کاراکتر باشد" });
+    }
+    if (!validGrade(grade)) {
+      await cleanupFile();
+      return res.status(400).json({ error: "پایه معتبر نیست؛ فقط حروف، رقم و فاصله مجاز است" });
+    }
   }
   if (!explanation && !file) {
     await cleanupFile();
@@ -108,10 +131,12 @@ router.post("/", optionalTeacher, submitLimiterForGuest, uploadSubmission, async
   }
 
   // محدودیت «فقط یک پاسخ برای هر مسابقه» فقط برای کاربران عادی اعمال می‌شود
+  // شناسه بر اساس حساب ثبت‌نام‌شده است (پاسخ‌های قدیمی مهمان‌دار بر اساس مرورگر)
   if (!req.teacher) {
     const countRow = await db.get(
-      "SELECT COUNT(*) AS count FROM submissions WHERE contest_id = ? AND viewer_hash = ?",
-      [contestId, viewerHash]
+      `SELECT COUNT(*) AS count FROM submissions
+       WHERE contest_id = ? AND (user_id = ? OR (user_id IS NULL AND viewer_hash = ?))`,
+      [contestId, userId, viewerHash]
     );
     if (Number(countRow.count) >= 1) {
       await cleanupFile();
@@ -122,9 +147,9 @@ router.post("/", optionalTeacher, submitLimiterForGuest, uploadSubmission, async
       const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString();
       const duplicate = await db.get(
         `SELECT id FROM submissions
-         WHERE contest_id = ? AND viewer_hash = ? AND explanation = ? AND created_at > ?
+         WHERE contest_id = ? AND (user_id = ? OR (user_id IS NULL AND viewer_hash = ?)) AND explanation = ? AND created_at > ?
          LIMIT 1`,
-        [contestId, viewerHash, explanation, oneHourAgo]
+        [contestId, userId, viewerHash, explanation, oneHourAgo]
       );
       if (duplicate) {
         await cleanupFile();
@@ -137,8 +162,8 @@ router.post("/", optionalTeacher, submitLimiterForGuest, uploadSubmission, async
     await persistUploads("submissions", file ? [file] : []);
     const result = await db.run(
       `INSERT INTO submissions
-        (contest_id, participant_name, school_name, grade, explanation, original_name, stored_name, mime, size, viewer_hash, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        (contest_id, participant_name, school_name, grade, explanation, original_name, stored_name, mime, size, viewer_hash, user_id, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         contestId,
         name,
@@ -150,6 +175,7 @@ router.post("/", optionalTeacher, submitLimiterForGuest, uploadSubmission, async
         file ? file.mimetype : null,
         file ? file.size : null,
         viewerHash,
+        userId,
         new Date().toISOString(),
       ]
     );
@@ -233,7 +259,7 @@ router.get("/", requireTeacher, async (req, res) => {
   try {
     const rows = await db.all(
       `SELECT s.id, s.contest_id, s.participant_name, s.school_name, s.grade, s.explanation, s.original_name,
-              s.stored_name, s.mime, s.size, s.reviewed, s.ai_used, s.created_at, c.title AS contest_title
+              s.stored_name, s.mime, s.size, s.reviewed, s.ai_used, s.user_id, s.created_at, c.title AS contest_title
        FROM submissions s JOIN contests c ON c.id = s.contest_id
        ORDER BY s.created_at DESC`
     );
