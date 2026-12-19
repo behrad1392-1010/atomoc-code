@@ -439,6 +439,7 @@ body.light .hero-tutorials-cta {
   height: 3px;
   background: linear-gradient(90deg, var(--blue), var(--teal));
   opacity: 0.8;
+  transition: height 0.35s, box-shadow 0.35s;
 }
 .contest-card:hover {
   background: #102741;
@@ -2457,6 +2458,7 @@ body.light .ranking-contest-label { color: #1f66cc; }
   transition:
     opacity 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) var(--reveal-delay, 0ms),
     translate 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) var(--reveal-delay, 0ms),
+    transform 0.35s,
     background 0.35s,
     border-color 0.35s,
     box-shadow 0.35s;
