@@ -528,6 +528,22 @@ body.light .hero-tutorials-cta {
   text-decoration: underline;
 }
 
+/* ---------- یادداشت اطلاعاتی در فرم پاسخ کاربر عادی (بدون فیلد، از ثبت‌نام) ---------- */
+.answer-note {
+  margin: 0;
+  padding: 10px 14px;
+  border: 1px dashed rgba(78, 156, 255, 0.4);
+  border-radius: 12px;
+  background: rgba(78, 156, 255, 0.07);
+  font-size: 0.85rem;
+  line-height: 1.9;
+  color: var(--muted);
+}
+body.light .answer-note {
+  background: rgba(37, 99, 235, 0.06);
+  border-color: rgba(37, 99, 235, 0.35);
+}
+
 /* ---------- بلوک کد مسابقه (نمایش برای شرکت‌کنندگان) ---------- */
 .contest-code {
   margin-top: 14px;
