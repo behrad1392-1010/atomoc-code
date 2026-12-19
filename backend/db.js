@@ -48,7 +48,8 @@ const SQLITE_SCHEMA = `
     reviewed        INTEGER NOT NULL DEFAULT 0,
     ai_used         INTEGER NOT NULL DEFAULT 0,
     created_at      TEXT NOT NULL,
-    viewer_hash     TEXT
+    viewer_hash     TEXT,
+    user_id         INTEGER
   );
 
   CREATE TABLE IF NOT EXISTS weekly_rankings (
@@ -112,6 +113,7 @@ const SQLITE_SCHEMA = `
   CREATE INDEX IF NOT EXISTS idx_contests_active ON contests(active);
   CREATE INDEX IF NOT EXISTS idx_submissions_contest ON submissions(contest_id);
   CREATE INDEX IF NOT EXISTS idx_submissions_viewer ON submissions(viewer_hash);
+  CREATE INDEX IF NOT EXISTS idx_submissions_user ON submissions(user_id);
   CREATE INDEX IF NOT EXISTS idx_weekly_rankings_week ON weekly_rankings(week_start);
   CREATE INDEX IF NOT EXISTS idx_announcements_active ON announcements(active);
 `;
@@ -151,7 +153,8 @@ const POSTGRES_SCHEMA = `
     reviewed        BOOLEAN NOT NULL DEFAULT FALSE,
     ai_used         BOOLEAN NOT NULL DEFAULT FALSE,
     created_at      TEXT NOT NULL,
-    viewer_hash     TEXT
+    viewer_hash     TEXT,
+    user_id         BIGINT
   );
 
   -- وقتی Cloudflare R2 استفاده نشود، فایلهای آپلودی مستقیم داخل همان دیتابیس ذخیره میشوند
@@ -225,10 +228,12 @@ const POSTGRES_SCHEMA = `
   ALTER TABLE submissions ADD COLUMN IF NOT EXISTS ai_used BOOLEAN NOT NULL DEFAULT FALSE;
   ALTER TABLE submissions ADD COLUMN IF NOT EXISTS school_name TEXT NOT NULL DEFAULT '';
   ALTER TABLE submissions ADD COLUMN IF NOT EXISTS grade TEXT NOT NULL DEFAULT '';
+  ALTER TABLE submissions ADD COLUMN IF NOT EXISTS user_id BIGINT;
   ALTER TABLE contests ADD COLUMN IF NOT EXISTS code_block TEXT NOT NULL DEFAULT '';
   CREATE INDEX IF NOT EXISTS idx_contests_active ON contests(active);
   CREATE INDEX IF NOT EXISTS idx_submissions_contest ON submissions(contest_id);
   CREATE INDEX IF NOT EXISTS idx_submissions_viewer ON submissions(viewer_hash);
+  CREATE INDEX IF NOT EXISTS idx_submissions_user ON submissions(user_id);
   CREATE INDEX IF NOT EXISTS idx_weekly_rankings_week ON weekly_rankings(week_start);
   CREATE INDEX IF NOT EXISTS idx_announcements_active ON announcements(active);
 `;
@@ -291,27 +296,25 @@ async function initDb() {
     const dataDir = path.join(__dirname, "data");
     fs.mkdirSync(dataDir, { recursive: true });
     sqliteDb = new (require("node:sqlite").DatabaseSync)(path.join(dataDir, "contests.sqlite"));
-    sqliteDb.exec(SQLITE_SCHEMA);
-    // مهاجرت دیتابیس‌های قدیمی SQLite که ستون ai_used را ندارند
-    try {
-      sqliteDb.exec("ALTER TABLE submissions ADD COLUMN ai_used INTEGER NOT NULL DEFAULT 0");
-    } catch (err) {
-      if (!/duplicate column/i.test(String(err.message))) throw err;
-    }
-    // مهاجرت دیتابیس‌های قدیمی SQLite که ستون school_name و grade را ندارند
-    for (const column of ["school_name", "grade"]) {
+    // مهاجرت دیتابیس‌های قدیمی: اول ستون‌های جدید اضافه می‌شوند
+    // تا ایندکس‌های اسکیما (مثل idx_submissions_user) روی دیتابیس قدیمی شکست نخورند
+    const legacyMigrations = [
+      "ALTER TABLE submissions ADD COLUMN ai_used INTEGER NOT NULL DEFAULT 0",
+      "ALTER TABLE submissions ADD COLUMN school_name TEXT NOT NULL DEFAULT ''",
+      "ALTER TABLE submissions ADD COLUMN grade TEXT NOT NULL DEFAULT ''",
+      "ALTER TABLE submissions ADD COLUMN user_id INTEGER",
+      "ALTER TABLE contests ADD COLUMN code_block TEXT NOT NULL DEFAULT ''",
+    ];
+    for (const sql of legacyMigrations) {
       try {
-        sqliteDb.exec(`ALTER TABLE submissions ADD COLUMN ${column} TEXT NOT NULL DEFAULT ''`);
+        sqliteDb.exec(sql);
       } catch (err) {
-        if (!/duplicate column/i.test(String(err.message))) throw err;
+        const msg = String(err.message);
+        // دیتابیس تازه (جدول هنوز ساخته نشده) یا ستون تکراری = شرایط طبیعی
+        if (!/duplicate column|no such table/i.test(msg)) throw err;
       }
     }
-    // مهاجرت دیتابیس‌های قدیمی که ستون code_block مسابقات را ندارند
-    try {
-      sqliteDb.exec("ALTER TABLE contests ADD COLUMN code_block TEXT NOT NULL DEFAULT ''");
-    } catch (err) {
-      if (!/duplicate column/i.test(String(err.message))) throw err;
-    }
+    sqliteDb.exec(SQLITE_SCHEMA);
     return;
   }
 
