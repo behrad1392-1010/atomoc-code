@@ -528,6 +528,59 @@ body.light .hero-tutorials-cta {
   text-decoration: underline;
 }
 
+/* ---------- بلوک کد مسابقه (نمایش برای شرکت‌کنندگان) ---------- */
+.contest-code {
+  margin-top: 14px;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid rgba(78, 156, 255, 0.28);
+  background: #06101f;
+}
+.contest-code-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 14px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #8fd0ff;
+  background: rgba(78, 156, 255, 0.14);
+  border-bottom: 1px solid rgba(78, 156, 255, 0.2);
+}
+.contest-code pre {
+  margin: 0;
+  padding: 14px 16px;
+  overflow-x: auto;
+  direction: ltr;
+  text-align: left;
+  white-space: pre;
+  tab-size: 4;
+  -moz-tab-size: 4;
+}
+.contest-code code {
+  display: block;
+  font-family: ui-monospace, "Cascadia Code", Consolas, "Courier New", monospace;
+  font-size: 0.84rem;
+  line-height: 1.7;
+  color: #dbe7f7;
+}
+body.light .contest-code {
+  background: #0b1526;
+}
+/* ورودی کد در پنل مدیر: مونواسپیس، LTR، حفظ فاصله‌ها */
+textarea.code-input,
+.field textarea.code-input {
+  font-family: ui-monospace, "Cascadia Code", Consolas, "Courier New", monospace;
+  font-size: 0.84rem;
+  line-height: 1.6;
+  direction: ltr;
+  text-align: left;
+  white-space: pre;
+  tab-size: 4;
+  -moz-tab-size: 4;
+}
+
 .tag-row {
   display: flex;
   flex-wrap: wrap;
