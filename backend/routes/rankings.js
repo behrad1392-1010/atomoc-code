@@ -64,6 +64,37 @@ router.get("/", async (req, res) => {
   }
 });
 
+// GET /api/rankings/overall — جدول رتبه‌بندی کلی (عمومی)
+// جمع امتیاز (score) همهٔ پاسخ‌های نمره‌گرفتهٔ هر کاربر؛ بدون ریست و انباشته.
+// فقط کسانی که حداقل یک نمره دارند در جدول می‌آیند و همهٔ آن‌ها لیست می‌شوند (نه فقط ۳ نفر).
+router.get("/overall", async (req, res) => {
+  try {
+    const rows = await db.all(
+      `SELECT u.id AS user_id, u.full_name, u.school, u.grade,
+              SUM(s.score) AS total_score,
+              COUNT(s.score) AS graded_count
+       FROM users u
+       JOIN submissions s ON s.user_id = u.id AND s.score IS NOT NULL
+       GROUP BY u.id, u.full_name, u.school, u.grade
+       ORDER BY total_score DESC, graded_count DESC, u.full_name ASC`
+    );
+    res.json({
+      entries: rows.map((row, index) => ({
+        rank: index + 1,
+        user_id: Number(row.user_id),
+        name: row.full_name,
+        school: row.school || "",
+        grade: row.grade || "",
+        total_score: Number(row.total_score || 0),
+        graded_count: Number(row.graded_count || 0),
+      })),
+    });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "خطا در دریافت رتبهبندی کلی" });
+  }
+});
+
 // GET /api/rankings/admin — همان رتبهبندی فعلی برای فرم مدیر
 router.get("/admin", requireTeacher, async (req, res) => {
   const week = String(req.query.week || "").trim();

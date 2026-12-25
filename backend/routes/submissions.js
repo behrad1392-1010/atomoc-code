@@ -2,7 +2,7 @@
 const express = require("express");
 const crypto = require("crypto");
 const { db } = require("../db");
-const { requireTeacher, requireUserOrTeacher } = require("../middleware/auth");
+const { requireTeacher, requireUserOrTeacher, optionalUser } = require("../middleware/auth");
 const { uploader, persistUploads, removeStoredFile, readStoredFile } = require("../uploads");
 const { createLimiter } = require("../rateLimit");
 
@@ -191,21 +191,37 @@ router.post("/", requireUserOrTeacher, submitLimiterForGuest, uploadSubmission, 
 });
 
 // POST /api/submissions/mine — پاسخهای همان شرکتکننده + وضعیت بررسی
-router.post("/mine", async (req, res) => {
+router.post("/mine", optionalUser, async (req, res) => {
   const token = String(req.body.viewer_token || "").trim();
-  if (!TOKEN_PATTERN.test(token)) {
+  const validViewer = TOKEN_PATTERN.test(token);
+  if (!validViewer && !req.userId) {
     return res.status(400).json({ error: "شناسه شرکتکننده معتبر نیست" });
   }
 
   try {
-    const rows = await db.all(
-      `SELECT s.id, s.contest_id, s.participant_name, s.school_name, s.grade, s.explanation, s.reviewed, s.ai_used,
-              s.created_at, s.original_name, s.stored_name, c.title AS contest_title
-       FROM submissions s JOIN contests c ON c.id = s.contest_id
-       WHERE s.viewer_hash = ?
-       ORDER BY s.created_at DESC`,
-      [hashToken(token)]
-    );
+    const SELECT_MINE = `SELECT s.id, s.contest_id, s.participant_name, s.school_name, s.grade, s.explanation, s.reviewed, s.ai_used,
+              s.score, s.feedback, s.created_at, s.original_name, s.stored_name, c.title AS contest_title
+       FROM submissions s JOIN contests c ON c.id = s.contest_id`;
+
+    // کاربر ثبت‌نام‌شده: پاسخ‌های همان حساب + پاسخ‌های مهمانِ همین مرورگر
+    // بازدیدکنندهٔ قدیمی: فقط بر اساس توکن مرورگر
+    let rows;
+    if (req.userId && validViewer) {
+      rows = await db.all(
+        `${SELECT_MINE} WHERE s.user_id = ? OR s.viewer_hash = ? ORDER BY s.created_at DESC`,
+        [req.userId, hashToken(token)]
+      );
+    } else if (req.userId) {
+      rows = await db.all(
+        `${SELECT_MINE} WHERE s.user_id = ? ORDER BY s.created_at DESC`,
+        [req.userId]
+      );
+    } else {
+      rows = await db.all(
+        `${SELECT_MINE} WHERE s.viewer_hash = ? ORDER BY s.created_at DESC`,
+        [hashToken(token)]
+      );
+    }
 
     res.json({
       submissions: rows.map((row) => ({
@@ -218,6 +234,8 @@ router.post("/mine", async (req, res) => {
         explanation: row.explanation,
         reviewed: Boolean(row.reviewed),
         ai_used: Boolean(row.ai_used),
+        score: row.score === null || row.score === undefined ? null : Number(row.score),
+        feedback: row.feedback || "",
         has_file: Boolean(row.stored_name),
         file_name: row.original_name,
         created_at: row.created_at,
@@ -259,7 +277,7 @@ router.get("/", requireTeacher, async (req, res) => {
   try {
     const rows = await db.all(
       `SELECT s.id, s.contest_id, s.participant_name, s.school_name, s.grade, s.explanation, s.original_name,
-              s.stored_name, s.mime, s.size, s.reviewed, s.ai_used, s.user_id, s.created_at, c.title AS contest_title
+              s.stored_name, s.mime, s.size, s.reviewed, s.ai_used, s.user_id, s.score, s.feedback, s.created_at, c.title AS contest_title
        FROM submissions s JOIN contests c ON c.id = s.contest_id
        ORDER BY s.created_at DESC`
     );
@@ -340,6 +358,26 @@ router.patch("/:id", requireTeacher, async (req, res) => {
     updates.push("ai_used = ?");
     params.push(toBool(req.body.ai_used));
   }
+  // نمره‌گذاری معلم: عدد صحیح ۰ تا ۱۰۰ (خالی/null = حذف نمره)
+  if (req.body.score !== undefined) {
+    const raw = req.body.score;
+    if (raw === null || raw === "") {
+      updates.push("score = ?");
+      params.push(null);
+    } else {
+      const score = Number(raw);
+      if (!Number.isInteger(score) || score < 0 || score > 100) {
+        return res.status(400).json({ error: "نمره باید عددی صحیح بین ۰ تا ۱۰۰ باشد" });
+      }
+      updates.push("score = ?");
+      params.push(score);
+    }
+  }
+  // بازخورد معلم (در «پاسخ‌های من» دانش‌آموز دیده می‌شود)
+  if (req.body.feedback !== undefined) {
+    updates.push("feedback = ?");
+    params.push(String(req.body.feedback || "").trim().slice(0, 2000));
+  }
   if (!updates.length) {
     return res.status(400).json({ error: "هیچ تغییری برای ذخیره ارسال نشده است" });
   }
@@ -347,11 +385,13 @@ router.patch("/:id", requireTeacher, async (req, res) => {
   params.push(id);
   await db.run(`UPDATE submissions SET ${updates.join(", ")} WHERE id = ?`, params);
 
-  const updated = await db.get("SELECT reviewed, ai_used FROM submissions WHERE id = ?", [id]);
+  const updated = await db.get("SELECT reviewed, ai_used, score, feedback FROM submissions WHERE id = ?", [id]);
   res.json({
     ok: true,
     reviewed: Boolean(updated.reviewed),
     ai_used: Boolean(updated.ai_used),
+    score: updated.score === null || updated.score === undefined ? null : Number(updated.score),
+    feedback: updated.feedback || "",
   });
 });
 

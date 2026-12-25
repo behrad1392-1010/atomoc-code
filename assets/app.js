@@ -366,6 +366,7 @@ async function api(path, { method = "GET", body, auth = false, userAuth = false 
 const REVEAL_SINGLE = [
   ".hero",
   ".floating-board",
+  ".overall-section",
   "#publicSection",
   "#rankingSection",
   "#aboutSection",
@@ -644,6 +645,7 @@ async function boot() {
     loaded = true;
     await loadContests(false);
     await loadRankingPublic();
+    await loadOverallRanking();
     await loadAnnouncementsPublic();
     await loadRegisteredUsersCount();
   })();
@@ -1043,6 +1045,68 @@ async function loadRankingPublic() {
   state.ranking = null;
   $("#rankingSection").hidden = true;
   updateDashboardStats();
+  loadOverallRanking();
+}
+
+/* جدول رتبه‌بندی کلی: جمع امتیاز پاسخ‌های نمره‌گرفته، بدون ریست */
+async function loadOverallRanking() {
+  const board = $("#overallRankingBoard");
+  if (!board) return;
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    try {
+      const data = await api("/rankings/overall");
+      const entries = Array.isArray(data.entries) ? data.entries : [];
+      if (!entries.length) {
+        board.innerHTML = `
+          <div class="empty-state">
+            <h3>هنوز امتیازی ثبت نشده</h3>
+            <p>به‌محض اینکه معلم روی پاسخ‌ها نمره بگذارد، نام دانش‌آموزان اینجا نمایش داده می‌شود.</p>
+          </div>`;
+        return;
+      }
+      board.innerHTML = `
+        <div class="users-table-wrap">
+          <table class="users-table overall-table">
+            <thead>
+              <tr>
+                <th>رتبه</th>
+                <th>نام و نام خانوادگی</th>
+                <th>مدرسه</th>
+                <th>پایه</th>
+                <th>تعداد نمره</th>
+                <th>امتیاز کل</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${entries
+                .map((entry) => {
+                  const rank = Number(entry.rank);
+                  const medal =
+                    rank === 1 ? "🥇" : rank === 2 ? "🥈" : rank === 3 ? "🥉" : "";
+                  return `
+                <tr class="overall-row${rank <= 3 ? " overall-top" : ""}">
+                  <td><span class="overall-rank">${medal} ${rank.toLocaleString("fa-IR")}</span></td>
+                  <td><strong>${escapeHtml(entry.name || "—")}</strong></td>
+                  <td>${escapeHtml(entry.school || "—")}</td>
+                  <td>${escapeHtml(entry.grade || "—")}</td>
+                  <td>${Number(entry.graded_count || 0).toLocaleString("fa-IR")} پاسخ</td>
+                  <td><span class="overall-score">${Number(entry.total_score || 0).toLocaleString("fa-IR")}</span></td>
+                </tr>`;
+                })
+                .join("")}
+            </tbody>
+          </table>
+        </div>`;
+      return;
+    } catch {
+      if (attempt < 2) await delay(1200 * (attempt + 1));
+    }
+  }
+  board.innerHTML = `
+    <div class="empty-state">
+      <h3>جدول رتبه‌بندی در دسترس نیست</h3>
+      <p>چند لحظه دیگر صفحه را تازه‌سازی کنید.</p>
+    </div>`;
 }
 
 function renderRankingAdmin(data) {
@@ -1533,6 +1597,15 @@ function renderSubmissions() {
         <span>توضیح شرکتکننده</span>
         <p>${escapeHtml(submission.explanation || "(توضیح متنی ثبت نشده است)")}</p>
       </div>
+      <div class="grade-box" data-grade-id="${submission.id}">
+        <label>🎯 نمره (از ۱۰۰)</label>
+        <div class="grade-row">
+          <input type="number" class="grade-input" min="0" max="100" step="1" placeholder="مثلاً ۸۵" value="${submission.score === null || submission.score === undefined ? "" : Number(submission.score)}" />
+          <input type="text" class="feedback-input" placeholder="توضیح معلم (در «پاسخ‌های من» دانش‌آموز دیده می‌شود)" value="${escapeHtml(submission.feedback || "")}" maxlength="2000" />
+          <button type="button" class="btn btn-primary btn-small" data-action="grade-submission" data-id="${submission.id}">ثبت نمره</button>
+        </div>
+        ${submission.score !== null && submission.score !== undefined ? `<span class="badge easy grade-badge">نمره فعلی: ${Number(submission.score).toLocaleString("fa-IR")} از ۱۰۰</span>` : '<span class="grade-badge grade-none">بدون نمره</span>'}
+      </div>
       <div class="item-actions">
         ${submission.has_file ? `
           <button type="button" class="btn btn-ghost btn-small" data-action="download-submission" data-id="${submission.id}">
@@ -1582,6 +1655,7 @@ async function openMyAnswers() {
     const data = await api("/submissions/mine", {
       method: "POST",
       body: { viewer_token: getViewerToken() },
+      userAuth: true,
     });
     const answers = data.submissions || [];
     if (!answers.length) {
@@ -1606,6 +1680,14 @@ async function openMyAnswers() {
         <p class="my-answer-meta">${escapeHtml(formatDate(answer.created_at))} — ${escapeHtml(answer.participant_name)}</p>
         ${(answer.school_name || answer.grade) ? `<p class="my-answer-meta">🏫 ${escapeHtml(answer.school_name || "—")} — پایه: ${escapeHtml(answer.grade || "—")}</p>` : ""}
         ${answer.explanation ? `<div class="explanation-box"><span>توضیح ارسالی شما</span><p>${escapeHtml(answer.explanation)}</p></div>` : ""}
+        ${
+          answer.score !== null && answer.score !== undefined
+            ? `<div class="grade-result">
+                <span class="grade-result-score">🎯 نمره شما: ${Number(answer.score).toLocaleString("fa-IR")} از ۱۰۰</span>
+                ${answer.feedback ? `<p class="grade-result-feedback"><b>توضیح معلم:</b> ${escapeHtml(answer.feedback)}</p>` : ""}
+              </div>`
+            : `<p class="my-answer-meta grade-pending">⏳ هنوز نمره‌ای ثبت نشده است</p>`
+        }
         ${answer.has_file ? `
           <button type="button" class="btn btn-ghost btn-small my-answer-file" data-action="download-my-answer" data-id="${answer.id}">
             📎 دانلود فایل من: ${escapeHtml(answer.file_name || "پاسخ")}
@@ -1791,6 +1873,32 @@ document.addEventListener("click", async (event) => {
         body: { reviewed: button.dataset.reviewed === "1" ? "false" : "true" },
       });
       await loadSubmissions();
+    } catch (err) {
+      showToast(err.message, "error");
+    }
+    return;
+  }
+
+  if (action === "grade-submission") {
+    const box = document.querySelector(`[data-grade-id="${id}"]`);
+    const scoreValue = box ? box.querySelector(".grade-input").value.trim() : "";
+    const feedbackValue = box ? box.querySelector(".feedback-input").value.trim() : "";
+    const body = { feedback: feedbackValue };
+    if (scoreValue === "") {
+      body.score = null;
+    } else {
+      const score = Number(scoreValue);
+      if (!Number.isInteger(score) || score < 0 || score > 100) {
+        showToast("نمره باید عدد صحیح بین ۰ تا ۱۰۰ باشد", "error");
+        return;
+      }
+      body.score = score;
+    }
+    try {
+      await api(`/submissions/${id}`, { method: "PATCH", auth: true, body });
+      showToast("نمره و بازخورد ثبت شد.");
+      await loadSubmissions();
+      await loadOverallRanking();
     } catch (err) {
       showToast(err.message, "error");
     }

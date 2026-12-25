@@ -49,7 +49,9 @@ const SQLITE_SCHEMA = `
     ai_used         INTEGER NOT NULL DEFAULT 0,
     created_at      TEXT NOT NULL,
     viewer_hash     TEXT,
-    user_id         INTEGER
+    user_id         INTEGER,
+    score           INTEGER,
+    feedback        TEXT
   );
 
   CREATE TABLE IF NOT EXISTS weekly_rankings (
@@ -154,7 +156,9 @@ const POSTGRES_SCHEMA = `
     ai_used         BOOLEAN NOT NULL DEFAULT FALSE,
     created_at      TEXT NOT NULL,
     viewer_hash     TEXT,
-    user_id         BIGINT
+    user_id         BIGINT,
+    score           INTEGER,
+    feedback        TEXT
   );
 
   -- وقتی Cloudflare R2 استفاده نشود، فایلهای آپلودی مستقیم داخل همان دیتابیس ذخیره میشوند
@@ -229,6 +233,8 @@ const POSTGRES_SCHEMA = `
   ALTER TABLE submissions ADD COLUMN IF NOT EXISTS school_name TEXT NOT NULL DEFAULT '';
   ALTER TABLE submissions ADD COLUMN IF NOT EXISTS grade TEXT NOT NULL DEFAULT '';
   ALTER TABLE submissions ADD COLUMN IF NOT EXISTS user_id BIGINT;
+  ALTER TABLE submissions ADD COLUMN IF NOT EXISTS score INTEGER;
+  ALTER TABLE submissions ADD COLUMN IF NOT EXISTS feedback TEXT;
   ALTER TABLE contests ADD COLUMN IF NOT EXISTS code_block TEXT NOT NULL DEFAULT '';
   CREATE INDEX IF NOT EXISTS idx_contests_active ON contests(active);
   CREATE INDEX IF NOT EXISTS idx_submissions_contest ON submissions(contest_id);
@@ -303,6 +309,8 @@ async function initDb() {
       "ALTER TABLE submissions ADD COLUMN school_name TEXT NOT NULL DEFAULT ''",
       "ALTER TABLE submissions ADD COLUMN grade TEXT NOT NULL DEFAULT ''",
       "ALTER TABLE submissions ADD COLUMN user_id INTEGER",
+      "ALTER TABLE submissions ADD COLUMN score INTEGER",
+      "ALTER TABLE submissions ADD COLUMN feedback TEXT",
       "ALTER TABLE contests ADD COLUMN code_block TEXT NOT NULL DEFAULT ''",
     ];
     for (const sql of legacyMigrations) {

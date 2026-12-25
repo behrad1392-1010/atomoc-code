@@ -2265,6 +2265,31 @@ html.menu-open body {
 .users-table th, .users-table td { padding: 11px 12px; border-bottom: 1px solid var(--border-soft); text-align: right; white-space: nowrap; }
 .users-table th { color: var(--teal); background: rgba(78,156,255,.08); }
 .users-table tbody tr:hover { background: rgba(78,156,255,.06); }
+
+/* ============ جدول رتبه‌بندی کلی (اول صفحه) ============ */
+.overall-section { margin: 34px auto 10px; padding: 0 16px; position: relative; z-index: 1; max-width: 1120px; }
+.overall-ranking-board { border: 1px solid var(--border-soft); border-radius: 18px; background: var(--surface); padding: 8px 16px 16px; box-shadow: 0 10px 34px rgba(15,33,56,.07); }
+.overall-table { min-width: 620px; }
+.overall-table td { white-space: normal; }
+.overall-top { background: rgba(78,156,255,.07); }
+.overall-top:hover { background: rgba(78,156,255,.12) !important; }
+.overall-rank { font-weight: 800; color: var(--blue); }
+.overall-score { display: inline-block; min-width: 46px; text-align: center; padding: 4px 12px; border-radius: 999px; background: rgba(78,156,255,.14); color: var(--blue); font-weight: 800; font-size: .95rem; }
+
+/* ============ باکس نمره‌گذاری معلم روی هر پاسخ ============ */
+.grade-box { margin-top: 12px; padding: 12px 14px; border: 1px dashed rgba(78,156,255,.45); border-radius: 14px; background: rgba(78,156,255,.06); }
+.grade-box label { display: block; font-size: .8rem; color: var(--teal); font-weight: 700; margin-bottom: 8px; }
+.grade-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.grade-input { width: 110px; flex: 0 0 auto; padding: 9px 11px; border: 1px solid var(--border-soft); border-radius: 10px; background: var(--surface); color: var(--text); font-family: inherit; font-size: .9rem; }
+.feedback-input { flex: 1 1 220px; min-width: 180px; padding: 9px 11px; border: 1px solid var(--border-soft); border-radius: 10px; background: var(--surface); color: var(--text); font-family: inherit; font-size: .85rem; }
+.grade-badge { margin-top: 9px; display: inline-block; }
+.grade-none { color: var(--dim); font-size: .75rem; }
+
+/* ============ نمره و بازخورد معلم در «پاسخ‌های من» ============ */
+.grade-result { margin-top: 12px; padding: 12px 15px; border: 1px solid rgba(22,163,74,.35); border-radius: 14px; background: rgba(22,163,74,.08); }
+.grade-result-score { display: inline-block; font-weight: 800; color: var(--green); font-size: 1rem; }
+.grade-result-feedback { margin-top: 8px; color: var(--text); font-size: .87rem; line-height: 1.9; }
+.grade-pending { margin-top: 10px; opacity: .8; }
 /* ذرات شناور تزئینی پس‌زمینه */
 body::after { content: "✦    ✧    ·    ⌘    ◇    ✧    ·    ✦    ·    ◇    ⌘    ✦    ·    ✧    ·    ◇    ✦"; position: fixed; inset: auto 0 0; height: 100vh; pointer-events: none; z-index: 0; color: rgba(105,178,255,.16); font-size: clamp(20px, 3vw, 38px); letter-spacing: 8vw; line-height: 30vh; text-align: center; animation: atomic-float 16s ease-in-out infinite alternate; white-space: pre-wrap; }
 @keyframes atomic-float { from { transform: translate3d(-12px, 12px, 0) rotate(-2deg); opacity: .45; } to { transform: translate3d(16px, -18px, 0) rotate(3deg); opacity: .9; } }
