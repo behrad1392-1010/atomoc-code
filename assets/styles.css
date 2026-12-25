@@ -2331,6 +2331,33 @@ html.menu-open body {
 .overall-top:hover { background: rgba(78,156,255,.12) !important; }
 .overall-rank { font-weight: 800; color: var(--blue); }
 .overall-score { display: inline-block; min-width: 46px; text-align: center; padding: 4px 12px; border-radius: 999px; background: rgba(78,156,255,.14); color: var(--blue); font-weight: 800; font-size: .95rem; }
+/* زیرخط ردیف (فقط موبایل): مدرسه • پایه • تعداد پاسخ */
+.overall-sub { display: none; }
+
+/* موبایل: جدول رتبه‌بندی کلی جمع‌وجور و بدون نیاز به اسکرول افقی */
+@media screen and (max-width: 760px) {
+  .overall-ranking-board { padding: 6px 10px 12px; border-radius: 16px; }
+  .overall-ranking-board .users-table-wrap { overflow-x: visible; margin-top: 8px; }
+  .overall-table { min-width: 0; }
+  .users-table.overall-table { min-width: 0; }
+  /* ستون‌های مدرسه/پایه/تعداد نمره در موبایل در زیر نام نمایش داده می‌شوند */
+  .overall-table th:nth-child(3), .overall-table td:nth-child(3),
+  .overall-table th:nth-child(4), .overall-table td:nth-child(4),
+  .overall-table th:nth-child(5), .overall-table td:nth-child(5) { display: none; }
+  .overall-table th, .overall-table td { padding: 9px 6px; }
+  .overall-table th:nth-child(1), .overall-table td:nth-child(1) { width: 1%; }
+  .overall-table td:nth-child(2) strong { font-size: .93rem; }
+  .overall-sub {
+    display: block;
+    margin-top: 3px;
+    font-size: .7rem;
+    font-weight: 500;
+    line-height: 1.7;
+    color: var(--dim);
+    white-space: normal;
+  }
+  .overall-score { min-width: 40px; padding: 4px 10px; font-size: .9rem; }
+}
 
 /* ============ باکس نمره‌گذاری معلم روی هر پاسخ ============ */
 .grade-box { margin-top: 12px; padding: 12px 14px; border: 1px dashed rgba(78,156,255,.45); border-radius: 14px; background: rgba(78,156,255,.06); }

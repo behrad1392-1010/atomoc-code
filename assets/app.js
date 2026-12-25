@@ -1086,7 +1086,10 @@ async function loadOverallRanking() {
                   return `
                 <tr class="overall-row${rank <= 3 ? " overall-top" : ""}">
                   <td><span class="overall-rank">${medal} ${rank.toLocaleString("fa-IR")}</span></td>
-                  <td><strong>${escapeHtml(entry.name || "—")}</strong></td>
+                  <td>
+                    <strong>${escapeHtml(entry.name || "—")}</strong>
+                    <span class="overall-sub">${escapeHtml(entry.school || "—")} • ${escapeHtml(entry.grade || "—")} • ${Number(entry.graded_count || 0).toLocaleString("fa-IR")} پاسخ</span>
+                  </td>
                   <td>${escapeHtml(entry.school || "—")}</td>
                   <td>${escapeHtml(entry.grade || "—")}</td>
                   <td>${Number(entry.graded_count || 0).toLocaleString("fa-IR")} پاسخ</td>
