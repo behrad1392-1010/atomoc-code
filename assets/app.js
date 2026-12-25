@@ -2498,6 +2498,9 @@ $$(".nav-menu a, .nav-menu button").forEach((item) => {
 
 $("#refreshBtn").addEventListener("click", () => boot());
 $("#myAnswersNavBtn").addEventListener("click", openMyAnswers);
+// دکمهٔ مستقل «پاسخ‌های من» در موبایل (کنار دکمهٔ منو)
+const myAnswersMobileBtn = $("#myAnswersMobileBtn");
+if (myAnswersMobileBtn) myAnswersMobileBtn.addEventListener("click", openMyAnswers);
 // درون مodal حساب: اول حساب بسته می‌شود، بعد «پاسخ‌های من» باز می‌شود
 const accountMyAnswersBtn = $("#accountMyAnswersBtn");
 if (accountMyAnswersBtn) {

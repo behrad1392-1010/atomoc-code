@@ -1533,6 +1533,26 @@ input[type="file"] {
   width: 100%;
   margin-bottom: 10px;
 }
+/* دکمهٔ مستقل «پاسخ‌های من» برای موبایل — کنار دکمهٔ منو */
+.mobile-my-answers {
+  display: none;
+  font-family: inherit;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--blue);
+  background: rgba(78, 156, 255, 0.16);
+  border: 1.5px solid rgba(78, 156, 255, 0.5);
+  border-radius: 11px;
+  padding: 9px 11px;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(78, 156, 255, 0.28);
+  flex: 0 0 auto;
+}
+.mobile-my-answers .mm-icon { font-size: 0.95rem; line-height: 1; }
+.mobile-my-answers:active { transform: scale(0.96); }
 /* در عرض‌های متوسط، نوار با اضافه شدن دکمهٔ جدید شلوغ نشود */
 @media screen and (max-width: 1180px) {
   .live-indicator { display: none; }
@@ -2236,8 +2256,19 @@ html.menu-open body {
   .header-nav {
     display: none;
   }
+  .mobile-my-answers {
+    display: inline-flex;
+    margin-inline-start: auto; /* کنار دکمهٔ منو بچسبد، نه وسط هدر */
+  }
+  /* فقط در عرض‌های خیلی کم (زیر ۳۶۰)، زیرنویس برند و متن دکمه جمع شود */
+  @media screen and (max-width: 360px) {
+    .brand-text small { display: none; }
+    .mobile-my-answers .mm-label { display: none; }
+    .mobile-my-answers { padding: 10px; }
+    .mobile-my-answers .mm-icon { font-size: 1.1rem; }
+  }
   .nav-my-answers {
-    display: none; /* در موبایل از منوی همبرگری در دسترس است */
+    display: none; /* در موبایل از دکمهٔ مستقل کنار منو استفاده می‌شود */
   }
   .hero {
     padding: 52px 0 30px;
