@@ -200,7 +200,7 @@ router.post("/mine", optionalUser, async (req, res) => {
 
   try {
     const SELECT_MINE = `SELECT s.id, s.contest_id, s.participant_name, s.school_name, s.grade, s.explanation, s.reviewed, s.ai_used,
-              s.score, s.feedback, s.created_at, s.original_name, s.stored_name, c.title AS contest_title
+              s.score, s.feedback, s.graded_by, s.created_at, s.original_name, s.stored_name, c.title AS contest_title
        FROM submissions s JOIN contests c ON c.id = s.contest_id`;
 
     // کاربر ثبت‌نام‌شده: پاسخ‌های همان حساب + پاسخ‌های مهمانِ همین مرورگر
@@ -236,6 +236,7 @@ router.post("/mine", optionalUser, async (req, res) => {
         ai_used: Boolean(row.ai_used),
         score: row.score === null || row.score === undefined ? null : Number(row.score),
         feedback: row.feedback || "",
+        graded_by: row.graded_by || "",
         has_file: Boolean(row.stored_name),
         file_name: row.original_name,
         created_at: row.created_at,
@@ -277,7 +278,7 @@ router.get("/", requireTeacher, async (req, res) => {
   try {
     const rows = await db.all(
       `SELECT s.id, s.contest_id, s.participant_name, s.school_name, s.grade, s.explanation, s.original_name,
-              s.stored_name, s.mime, s.size, s.reviewed, s.ai_used, s.user_id, s.score, s.feedback, s.created_at, c.title AS contest_title
+              s.stored_name, s.mime, s.size, s.reviewed, s.ai_used, s.user_id, s.score, s.feedback, s.graded_by, s.created_at, c.title AS contest_title
        FROM submissions s JOIN contests c ON c.id = s.contest_id
        ORDER BY s.created_at DESC`
     );
@@ -373,10 +374,15 @@ router.patch("/:id", requireTeacher, async (req, res) => {
       params.push(score);
     }
   }
-  // بازخورد معلم (در «پاسخ‌های من» دانش‌آموز دیده می‌شود)
+  // بازخورد (در «پاسخ‌های من» دانش‌آموز دیده می‌شود)
   if (req.body.feedback !== undefined) {
     updates.push("feedback = ?");
     params.push(String(req.body.feedback || "").trim().slice(0, 2000));
+  }
+  // نام نمره‌گذار کنار نظر نمایش داده می‌شود تا دانش‌آموز بداند نظر از طرف کیست
+  if (req.body.graded_by !== undefined) {
+    updates.push("graded_by = ?");
+    params.push(String(req.body.graded_by || "").trim().slice(0, 60));
   }
   if (!updates.length) {
     return res.status(400).json({ error: "هیچ تغییری برای ذخیره ارسال نشده است" });
@@ -385,13 +391,14 @@ router.patch("/:id", requireTeacher, async (req, res) => {
   params.push(id);
   await db.run(`UPDATE submissions SET ${updates.join(", ")} WHERE id = ?`, params);
 
-  const updated = await db.get("SELECT reviewed, ai_used, score, feedback FROM submissions WHERE id = ?", [id]);
+  const updated = await db.get("SELECT reviewed, ai_used, score, feedback, graded_by FROM submissions WHERE id = ?", [id]);
   res.json({
     ok: true,
     reviewed: Boolean(updated.reviewed),
     ai_used: Boolean(updated.ai_used),
     score: updated.score === null || updated.score === undefined ? null : Number(updated.score),
     feedback: updated.feedback || "",
+    graded_by: updated.graded_by || "",
   });
 });
 

@@ -1060,7 +1060,7 @@ async function loadOverallRanking() {
         board.innerHTML = `
           <div class="empty-state">
             <h3>هنوز امتیازی ثبت نشده</h3>
-            <p>به‌محض اینکه معلم روی پاسخ‌ها نمره بگذارد، نام دانش‌آموزان اینجا نمایش داده می‌شود.</p>
+            <p>به‌محض اینکه نمره‌ای روی پاسخ‌ها ثبت شود، نام دانش‌آموزان اینجا نمایش داده می‌شود.</p>
           </div>`;
         return;
       }
@@ -1575,6 +1575,17 @@ async function loadSubmissions() {
   }
 }
 
+/* نام نمره‌گذار — در نظری که برای دانش‌آموز نمایش داده می‌شود */
+const GRADER_NAME_KEY = "atomic_grader_name";
+const GRADER_NAME_DEFAULT = "بهراد طالبی";
+function graderName() {
+  try {
+    return (localStorage.getItem(GRADER_NAME_KEY) || "").trim() || GRADER_NAME_DEFAULT;
+  } catch {
+    return GRADER_NAME_DEFAULT;
+  }
+}
+
 function renderSubmissions() {
   const container = $("#adminSubmissionsList");
   if (!state.submissions.length) {
@@ -1601,10 +1612,11 @@ function renderSubmissions() {
         <label>🎯 نمره (از ۱۰۰)</label>
         <div class="grade-row">
           <input type="number" class="grade-input" min="0" max="100" step="1" placeholder="مثلاً ۸۵" value="${submission.score === null || submission.score === undefined ? "" : Number(submission.score)}" />
-          <input type="text" class="feedback-input" placeholder="توضیح معلم (در «پاسخ‌های من» دانش‌آموز دیده می‌شود)" value="${escapeHtml(submission.feedback || "")}" maxlength="2000" />
+          <input type="text" class="feedback-input" placeholder="نظر و توضیح (در «پاسخ‌های من» دانش‌آموز دیده می‌شود)" value="${escapeHtml(submission.feedback || "")}" maxlength="2000" />
+          <input type="text" class="grader-input" placeholder="نام شما (کنار نظر نمایش داده می‌شود)" value="${escapeHtml(submission.graded_by || graderName())}" maxlength="60" />
           <button type="button" class="btn btn-primary btn-small" data-action="grade-submission" data-id="${submission.id}">ثبت نمره</button>
         </div>
-        ${submission.score !== null && submission.score !== undefined ? `<span class="badge easy grade-badge">نمره فعلی: ${Number(submission.score).toLocaleString("fa-IR")} از ۱۰۰</span>` : '<span class="grade-badge grade-none">بدون نمره</span>'}
+        ${submission.score !== null && submission.score !== undefined ? `<span class="badge easy grade-badge">نمره فعلی: ${Number(submission.score).toLocaleString("fa-IR")} از ۱۰۰${submission.graded_by ? ` • نظر ${escapeHtml(submission.graded_by)}` : ""}</span>` : '<span class="grade-badge grade-none">بدون نمره</span>'}
       </div>
       <div class="item-actions">
         ${submission.has_file ? `
@@ -1684,7 +1696,11 @@ async function openMyAnswers() {
           answer.score !== null && answer.score !== undefined
             ? `<div class="grade-result">
                 <span class="grade-result-score">🎯 نمره شما: ${Number(answer.score).toLocaleString("fa-IR")} از ۱۰۰</span>
-                ${answer.feedback ? `<p class="grade-result-feedback"><b>توضیح معلم:</b> ${escapeHtml(answer.feedback)}</p>` : ""}
+                ${
+                  answer.feedback
+                    ? `<p class="grade-result-feedback"><b>نظر ${escapeHtml(answer.graded_by || "مدیر سایت")}:</b> ${escapeHtml(answer.feedback)}</p>`
+                    : `<p class="grade-result-feedback">نظری ثبت نشده است.</p>`
+                }
               </div>`
             : `<p class="my-answer-meta grade-pending">⏳ هنوز نمره‌ای ثبت نشده است</p>`
         }
@@ -1883,7 +1899,12 @@ document.addEventListener("click", async (event) => {
     const box = document.querySelector(`[data-grade-id="${id}"]`);
     const scoreValue = box ? box.querySelector(".grade-input").value.trim() : "";
     const feedbackValue = box ? box.querySelector(".feedback-input").value.trim() : "";
-    const body = { feedback: feedbackValue };
+    const graderValue = box ? box.querySelector(".grader-input").value.trim() : "";
+    const who = graderValue || graderName();
+    try {
+      localStorage.setItem(GRADER_NAME_KEY, who);
+    } catch { /* حالت خصوصی مرورگر */ }
+    const body = { feedback: feedbackValue, graded_by: who };
     if (scoreValue === "") {
       body.score = null;
     } else {
@@ -1896,7 +1917,7 @@ document.addEventListener("click", async (event) => {
     }
     try {
       await api(`/submissions/${id}`, { method: "PATCH", auth: true, body });
-      showToast("نمره و بازخورد ثبت شد.");
+      showToast(`نمره و نظر ثبت شد (${who}).`);
       await loadSubmissions();
       await loadOverallRanking();
     } catch (err) {
@@ -2476,7 +2497,15 @@ $$(".nav-menu a, .nav-menu button").forEach((item) => {
 });
 
 $("#refreshBtn").addEventListener("click", () => boot());
-$("#myAnswersBtn").addEventListener("click", openMyAnswers);
+$("#myAnswersNavBtn").addEventListener("click", openMyAnswers);
+// درون مodal حساب: اول حساب بسته می‌شود، بعد «پاسخ‌های من» باز می‌شود
+const accountMyAnswersBtn = $("#accountMyAnswersBtn");
+if (accountMyAnswersBtn) {
+  accountMyAnswersBtn.addEventListener("click", () => {
+    $("#accountModal").hidden = true;
+    openMyAnswers();
+  });
+}
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden) pingBackend(20000);
 });
@@ -2606,7 +2635,7 @@ if (themeBtn) {
 
   // آیتم‌های اکشن، همان دکمه‌های هدر دسکتاپ را فعال می‌کنند
   const actionMap = {
-    "my-answers": "#myAnswersBtn",
+    "my-answers": "#myAnswersNavBtn",
     refresh: "#refreshBtn",
     account: "#accountBtn",
     admin: "#headerLoginBtn",

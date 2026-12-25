@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>انجمن برنامه‌نویسی | مدرسه انرژی اتمی بندرعباس</title>
-    <link rel="stylesheet" href="./assets/styles.css?v=3" />
+    <link rel="stylesheet" href="./assets/styles.css?v=4" />
   </head>
   <body id="top" class="light">
     <!-- هدر داشبوردی سایت -->
@@ -37,11 +37,11 @@
             </button>
             <div class="nav-menu" id="menu-dashboard" hidden>
               <button type="button" id="refreshBtn">🔄 بروزرسانی مسابقات</button>
-              <button type="button" id="myAnswersBtn">📋 پاسخ‌های من</button>
               <button type="button" id="headerLoginBtn">🔐 ورود مدیر</button>
             </div>
           </div>
           <a class="nav-trigger" href="./tutorials.html">📚 آموزش‌ها</a>
+          <button type="button" id="myAnswersNavBtn" class="nav-trigger nav-my-answers">📋 پاسخ‌های من</button>
           <button type="button" id="accountBtn" class="nav-trigger">👤 ثبت‌نام / حساب کاربری</button>
           <button type="button" id="themeToggle" class="nav-trigger">☀️</button>
           <span class="live-indicator"><i></i> آنلاین</span>
@@ -149,7 +149,7 @@
       <section class="overall-section" id="overallRankingSection">
         <div class="section-heading">
           <h2>🏆 جدول رتبه‌بندی کلی</h2>
-          <p>جمع امتیاز پاسخ‌های نمره‌گرفته توسط معلم — هرگز ریست نمی‌شود</p>
+          <p>جمع امتیاز پاسخ‌های نمره‌گرفته — هرگز ریست نمی‌شود</p>
         </div>
         <div class="overall-ranking-board" id="overallRankingBoard">
           <div class="skeleton"></div>
@@ -566,6 +566,7 @@
           <h2>سلام، <span id="accountName"></span> 👋</h2>
           <p>حساب کاربری شما روی این دستگاه فعال می‌ماند تا زمانی که خودتان آن را حذف کنید.</p>
           <div class="account-summary" id="accountSummary"></div>
+          <button type="button" class="btn btn-ghost account-my-answers" id="accountMyAnswersBtn">📋 پاسخ‌های من</button>
           <button type="button" class="btn btn-danger-ghost" id="deleteAccountBtn">حذف حساب کاربری</button>
         </div>
       </div>
@@ -619,6 +620,6 @@
     <div class="toast" id="toast" hidden></div>
 
     <script src="./assets/config.js"></script>
-    <script src="./assets/app.js?v=3"></script>
+    <script src="./assets/app.js?v=4"></script>
   </body>
 </html>

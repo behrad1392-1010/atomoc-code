@@ -1516,6 +1516,28 @@ input[type="file"] {
   font-size: 0.7rem;
   transition: transform 0.22s;
 }
+/* دکمهٔ همیشه‌نمایان «پاسخ‌های من» در نوار ناوبری */
+.nav-my-answers {
+  white-space: nowrap;
+  color: var(--blue);
+  border-color: rgba(78, 156, 255, 0.45);
+  background: rgba(78, 156, 255, 0.14);
+  font-weight: 700;
+}
+.nav-my-answers:hover {
+  color: #fff;
+  background: rgba(78, 156, 255, 0.3);
+}
+/* دکمهٔ «پاسخ‌های من» داخل مodal حساب کاربری */
+.account-my-answers {
+  width: 100%;
+  margin-bottom: 10px;
+}
+/* در عرض‌های متوسط، نوار با اضافه شدن دکمهٔ جدید شلوغ نشود */
+@media screen and (max-width: 1180px) {
+  .live-indicator { display: none; }
+  .nav-trigger { padding: 7px 10px; font-size: 0.76rem; }
+}
 .nav-trigger[aria-expanded="true"] .nav-caret {
   transform: rotate(180deg);
 }
@@ -2214,6 +2236,9 @@ html.menu-open body {
   .header-nav {
     display: none;
   }
+  .nav-my-answers {
+    display: none; /* در موبایل از منوی همبرگری در دسترس است */
+  }
   .hero {
     padding: 52px 0 30px;
   }
@@ -2281,6 +2306,7 @@ html.menu-open body {
 .grade-box label { display: block; font-size: .8rem; color: var(--teal); font-weight: 700; margin-bottom: 8px; }
 .grade-row { display: flex; gap: 8px; flex-wrap: wrap; }
 .grade-input { width: 110px; flex: 0 0 auto; padding: 9px 11px; border: 1px solid var(--border-soft); border-radius: 10px; background: var(--surface); color: var(--text); font-family: inherit; font-size: .9rem; }
+.grader-input { flex: 0 1 190px; min-width: 150px; padding: 9px 11px; border: 1px solid var(--border-soft); border-radius: 10px; background: var(--surface); color: var(--text); font-family: inherit; font-size: .85rem; }
 .feedback-input { flex: 1 1 220px; min-width: 180px; padding: 9px 11px; border: 1px solid var(--border-soft); border-radius: 10px; background: var(--surface); color: var(--text); font-family: inherit; font-size: .85rem; }
 .grade-badge { margin-top: 9px; display: inline-block; }
 .grade-none { color: var(--dim); font-size: .75rem; }

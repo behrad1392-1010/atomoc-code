@@ -51,7 +51,8 @@ const SQLITE_SCHEMA = `
     viewer_hash     TEXT,
     user_id         INTEGER,
     score           INTEGER,
-    feedback        TEXT
+    feedback        TEXT,
+    graded_by       TEXT
   );
 
   CREATE TABLE IF NOT EXISTS weekly_rankings (
@@ -158,7 +159,8 @@ const POSTGRES_SCHEMA = `
     viewer_hash     TEXT,
     user_id         BIGINT,
     score           INTEGER,
-    feedback        TEXT
+    feedback        TEXT,
+    graded_by       TEXT
   );
 
   -- وقتی Cloudflare R2 استفاده نشود، فایلهای آپلودی مستقیم داخل همان دیتابیس ذخیره میشوند
@@ -235,6 +237,7 @@ const POSTGRES_SCHEMA = `
   ALTER TABLE submissions ADD COLUMN IF NOT EXISTS user_id BIGINT;
   ALTER TABLE submissions ADD COLUMN IF NOT EXISTS score INTEGER;
   ALTER TABLE submissions ADD COLUMN IF NOT EXISTS feedback TEXT;
+  ALTER TABLE submissions ADD COLUMN IF NOT EXISTS graded_by TEXT;
   ALTER TABLE contests ADD COLUMN IF NOT EXISTS code_block TEXT NOT NULL DEFAULT '';
   CREATE INDEX IF NOT EXISTS idx_contests_active ON contests(active);
   CREATE INDEX IF NOT EXISTS idx_submissions_contest ON submissions(contest_id);
@@ -311,6 +314,7 @@ async function initDb() {
       "ALTER TABLE submissions ADD COLUMN user_id INTEGER",
       "ALTER TABLE submissions ADD COLUMN score INTEGER",
       "ALTER TABLE submissions ADD COLUMN feedback TEXT",
+      "ALTER TABLE submissions ADD COLUMN graded_by TEXT",
       "ALTER TABLE contests ADD COLUMN code_block TEXT NOT NULL DEFAULT ''",
     ];
     for (const sql of legacyMigrations) {
