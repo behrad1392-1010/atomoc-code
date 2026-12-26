@@ -943,6 +943,52 @@ input[type="file"] {
   user-select: text;
 }
 
+/* باکس کد ارسالی شرکتکننده (در پنل مدیر و «پاسخ‌های من») */
+.code-box {
+  background: var(--surface-3);
+  border: 1px solid var(--border-soft);
+  border-radius: 8px;
+  padding: 12px;
+  margin-top: 10px;
+}
+.code-box span {
+  display: block;
+  font-size: 0.72rem;
+  color: var(--dim);
+  margin-bottom: 6px;
+}
+.code-box pre {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: rgba(10, 23, 48, 0.06);
+  border: 1px solid var(--border-soft);
+  overflow-x: auto;
+  direction: ltr;
+  text-align: left;
+}
+.code-box code {
+  font-family: "Consolas", "Courier New", monospace;
+  font-size: 0.8rem;
+  line-height: 1.7;
+  color: var(--text);
+  white-space: pre;
+  user-select: text;
+}
+body.light .code-box pre { background: #f4f7fc; }
+
+/* باکس ورود کد در فرم ارسال پاسخ (به جای آپلود فایل) */
+.answer-code {
+  direction: ltr;
+  text-align: left;
+  font-family: "Consolas", "Courier New", monospace;
+  font-size: 0.85rem;
+  line-height: 1.7;
+  min-height: 150px;
+  resize: vertical;
+}
+.answer-code::placeholder { font-family: inherit; }
+
 /* ---------------- Modal / toast / footer ---------------- */
 .modal {
   position: fixed;

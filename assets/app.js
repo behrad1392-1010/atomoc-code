@@ -1221,17 +1221,17 @@ function renderPublicContests() {
                 <small>فقط حروف، رقم و فاصله مجاز است.</small>
               </div>` : `
               <div class="field full">
-                <p class="answer-note">👤 نام، مدرسه و پایه شما خودکار از حساب ثبت‌نام‌شده‌تان گرفته می‌شود؛ فقط توضیح یا فایل پاسخ را وارد کنید.</p>
+                <p class="answer-note">👤 نام، مدرسه و پایه شما خودکار از حساب ثبت‌نام‌شده‌تان گرفته می‌شود؛ کد یا توضیح پاسخ را وارد کنید.</p>
               </div>`}
               <div class="field full">
-                <label for="answer-text-${contest.id}">توضیح پاسخ</label>
-                <textarea id="answer-text-${contest.id}" class="answer-text" minlength="10" maxlength="10000" placeholder="رویکرد خودتان را توضیح دهید..."></textarea>
-                <small>حداقل ۱۰ کاراکتر؛ یا به جای آن فایل پاسخ ارسال کنید. ${state.token ? "به‌عنوان مدیر می‌توانید چند پاسخ برای همین مسابقه بفرستید." : "برای هر مسابقه فقط یک پاسخ پذیرفته می‌شود."}</small>
+                <label for="answer-code-${contest.id}">کد پاسخ (اختیاری)</label>
+                <textarea id="answer-code-${contest.id}" class="answer-code" dir="ltr" spellcheck="false" maxlength="60000" placeholder="کد خودت را اینجا بچسبان (Paste)...&#10;&#10;def solve():&#10;    return 42"></textarea>
+                <small>نیازی به آپلود فایل نیست؛ کدت را مستقیم اینجا بگذار تا برای مدیر ارسال شود. ${state.token ? "به‌عنوان مدیر می‌توانید چند پاسخ برای همین مسابقه بفرستید." : "برای هر مسابقه فقط یک پاسخ پذیرفته می‌شود."}</small>
               </div>
               <div class="field full">
-                <label for="answer-file-${contest.id}">فایل پاسخ (اختیاری)</label>
-                <input id="answer-file-${contest.id}" type="file" class="answer-file" />
-                <small>تا ۱۰ مگابایت — فقط فایلهای مجاز (کد، عکس، pdf، zip و ...).</small>
+                <label for="answer-text-${contest.id}">توضیح پاسخ (اختیاری)</label>
+                <textarea id="answer-text-${contest.id}" class="answer-text" minlength="10" maxlength="10000" placeholder="رویکرد خودت را کوتاه توضیح بده..."></textarea>
+                <small>اگر کد را وارد کردی، توضیح لازم نیست؛ وگرنه حداقل ۱۰ کاراکتر بنویس.</small>
               </div>
             </div>
             <p class="form-message"></p>
@@ -1276,7 +1276,8 @@ async function submitAnswer(form) {
   const contestId = Number(card.dataset.id);
   const isTeacher = Boolean(state.token);
   const explanation = $(".answer-text", form).value.trim();
-  const file = $(".answer-file", form).files[0];
+  const code = ($(".answer-code", form)?.value || "").replace(/\r\n/g, "\n").trim();
+  const file = $(".answer-file", form)?.files?.[0];
   const message = $(".form-message", form);
   const button = $('button[type="submit"]', form);
 
@@ -1319,14 +1320,19 @@ async function submitAnswer(form) {
     }
   }
 
-  if (!explanation && !file) {
+  if (!explanation && !code && !file) {
     message.className = "form-message error";
-    message.textContent = "توضیح متنی یا فایل پاسخ الزامی است.";
+    message.textContent = "کد یا توضیح پاسخ را وارد کنید.";
     return;
   }
-  if (explanation && explanation.replace(/\s+/g, "").length < 10) {
+  if (code && !explanation && code.replace(/\s+/g, "").length < 5) {
     message.className = "form-message error";
-    message.textContent = "توضیح پاسخ خیلی کوتاه است؛ حداقل ۱۰ کاراکتر بنویسید.";
+    message.textContent = "کد پاسخ خیلی کوتاه است؛ کد کامل خود را بچسبانید.";
+    return;
+  }
+  if (explanation && !code && explanation.replace(/\s+/g, "").length < 10) {
+    message.className = "form-message error";
+    message.textContent = "توضیح پاسخ خیلی کوتاه است؛ حداقل ۱۰ کاراکتر بنویسید یا کد خود را وارد کنید.";
     return;
   }
 
@@ -1336,6 +1342,7 @@ async function submitAnswer(form) {
   formData.append("school_name", school);
   formData.append("grade", grade);
   formData.append("explanation", explanation);
+  if (code) formData.append("code", code);
   formData.append("viewer_token", getViewerToken());
   if (file) formData.append("attachment", file);
 
@@ -1611,6 +1618,11 @@ function renderSubmissions() {
         <span>توضیح شرکتکننده</span>
         <p>${escapeHtml(submission.explanation || "(توضیح متنی ثبت نشده است)")}</p>
       </div>
+      ${submission.code ? `
+      <div class="code-box">
+        <span>💻 کد ارسالی شرکتکننده</span>
+        <pre><code>${escapeHtml(submission.code)}</code></pre>
+      </div>` : ""}
       <div class="grade-box" data-grade-id="${submission.id}">
         <label>🎯 نمره (از ۱۰۰)</label>
         <div class="grade-row">
@@ -1695,6 +1707,7 @@ async function openMyAnswers() {
         <p class="my-answer-meta">${escapeHtml(formatDate(answer.created_at))} — ${escapeHtml(answer.participant_name)}</p>
         ${(answer.school_name || answer.grade) ? `<p class="my-answer-meta">🏫 ${escapeHtml(answer.school_name || "—")} — پایه: ${escapeHtml(answer.grade || "—")}</p>` : ""}
         ${answer.explanation ? `<div class="explanation-box"><span>توضیح ارسالی شما</span><p>${escapeHtml(answer.explanation)}</p></div>` : ""}
+        ${answer.code ? `<div class="code-box"><span>💻 کد ارسالی شما</span><pre><code>${escapeHtml(answer.code)}</code></pre></div>` : ""}
         ${
           answer.score !== null && answer.score !== undefined
             ? `<div class="grade-result">

@@ -63,6 +63,8 @@ router.post("/", requireUserOrTeacher, submitLimiterForGuest, uploadSubmission, 
   let school = String(req.body.school_name || "").trim().slice(0, 120);
   let grade = String(req.body.grade || "").trim().slice(0, 40);
   const explanation = String(req.body.explanation || "").trim().slice(0, 10000);
+  // کد پاسخ: شرکتکننده به‌جای آپلود فایل، کدش را مستقیم اینجا می‌چسباند (اختیاری)
+  const code = String(req.body.code || "").replace(/\r\n/g, "\n").slice(0, 60000);
   const file = req.file;
   let userId = null;
 
@@ -115,13 +117,18 @@ router.post("/", requireUserOrTeacher, submitLimiterForGuest, uploadSubmission, 
       return res.status(400).json({ error: "پایه معتبر نیست؛ فقط حروف، رقم و فاصله مجاز است" });
     }
   }
-  if (!explanation && !file) {
+  if (!explanation && !code && !file) {
     await cleanupFile();
-    return res.status(400).json({ error: "توضیح متنی یا فایل پاسخ الزامی است" });
+    return res.status(400).json({ error: "توضیح متنی یا کد پاسخ الزامی است" });
   }
   if (explanation && !meaningfulText(explanation)) {
     await cleanupFile();
     return res.status(400).json({ error: "توضیح خیلی کوتاه یا تکراری است؛ حداقل ۱۰ کاراکتر معتبر بنویسید" });
+  }
+  // فقط کد فرستاده شده (بدون توضیح): کد باید حداقل ۵ کاراکتر غیرفاصله داشته باشد
+  if (!explanation && code.replace(/\s+/g, "").length < 5) {
+    await cleanupFile();
+    return res.status(400).json({ error: "کد پاسخ خیلی کوتاه است؛ کد کامل خود را اینجا بچسبانید" });
   }
 
   const contest = await db.get("SELECT id FROM contests WHERE id = ? AND active", [contestId]);
@@ -162,14 +169,15 @@ router.post("/", requireUserOrTeacher, submitLimiterForGuest, uploadSubmission, 
     await persistUploads("submissions", file ? [file] : []);
     const result = await db.run(
       `INSERT INTO submissions
-        (contest_id, participant_name, school_name, grade, explanation, original_name, stored_name, mime, size, viewer_hash, user_id, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        (contest_id, participant_name, school_name, grade, explanation, code, original_name, stored_name, mime, size, viewer_hash, user_id, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         contestId,
         name,
         school,
         grade,
         explanation,
+        code || null,
         file ? file.originalname.slice(0, 180) : null,
         file ? file.filename : null,
         file ? file.mimetype : null,
@@ -199,7 +207,7 @@ router.post("/mine", optionalUser, async (req, res) => {
   }
 
   try {
-    const SELECT_MINE = `SELECT s.id, s.contest_id, s.participant_name, s.school_name, s.grade, s.explanation, s.reviewed, s.ai_used,
+    const SELECT_MINE = `SELECT s.id, s.contest_id, s.participant_name, s.school_name, s.grade, s.explanation, s.code, s.reviewed, s.ai_used,
               s.score, s.feedback, s.graded_by, s.created_at, s.original_name, s.stored_name, c.title AS contest_title
        FROM submissions s JOIN contests c ON c.id = s.contest_id`;
 
@@ -232,6 +240,7 @@ router.post("/mine", optionalUser, async (req, res) => {
         school_name: row.school_name,
         grade: row.grade,
         explanation: row.explanation,
+        code: row.code || "",
         reviewed: Boolean(row.reviewed),
         ai_used: Boolean(row.ai_used),
         score: row.score === null || row.score === undefined ? null : Number(row.score),
@@ -277,7 +286,7 @@ router.post("/:id/my-file", async (req, res) => {
 router.get("/", requireTeacher, async (req, res) => {
   try {
     const rows = await db.all(
-      `SELECT s.id, s.contest_id, s.participant_name, s.school_name, s.grade, s.explanation, s.original_name,
+      `SELECT s.id, s.contest_id, s.participant_name, s.school_name, s.grade, s.explanation, s.code, s.original_name,
               s.stored_name, s.mime, s.size, s.reviewed, s.ai_used, s.user_id, s.score, s.feedback, s.graded_by, s.created_at, c.title AS contest_title
        FROM submissions s JOIN contests c ON c.id = s.contest_id
        ORDER BY s.created_at DESC`
