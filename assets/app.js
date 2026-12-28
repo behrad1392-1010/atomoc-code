@@ -14,8 +14,55 @@ const state = {
   toastTimer: null,
 };
 
-const $ = (selector, root = document) => root.querySelector(selector);
+// نسخهٔ امن: اگر عنصری در این صفحه وجود نداشته باشد، یک شیء بی‌اثر (Stub) برمی‌گردد
+// تا همین اسکریپت بتواند در صفحه‌های چندگانهٔ طراحی جدید بدون خطا اجرا شود
+function makeMissingElement() {
+  const noop = () => makeMissingElement();
+  const classList = { add: noop, remove: noop, toggle: () => false, contains: () => false, replace: noop };
+  const base = function () { return makeMissingElement(); };
+  const props = {
+    __missing: true,
+    classList,
+    style: { setProperty: noop, removeProperty: noop, getPropertyValue: () => "" },
+    dataset: {},
+    hidden: true, disabled: false, checked: false, open: false,
+    value: "", textContent: "", innerHTML: "", className: "", id: "", title: "", type: "", href: "", src: "",
+    files: null, length: 0, children: [], childNodes: [], parentNode: null, firstChild: null,
+    addEventListener: noop, removeEventListener: noop, dispatchEvent: () => true,
+    appendChild: (child) => child, removeChild: (child) => child, remove: noop, replaceChildren: noop,
+    insertBefore: (child) => child, insertAdjacentHTML: noop, cloneNode: () => makeMissingElement(),
+    setAttribute: noop, removeAttribute: noop, getAttribute: () => null, hasAttribute: () => false,
+    querySelector: () => makeMissingElement(), querySelectorAll: () => [],
+    closest: () => makeMissingElement(), matches: () => false, isSameNode: () => false,
+    focus: noop, blur: noop, click: noop, scrollIntoView: noop, scrollTo: noop,
+    getBoundingClientRect: () => ({ top: 0, left: 0, right: 0, bottom: 0, width: 0, height: 0, x: 0, y: 0 }),
+    animate: () => ({ finished: Promise.resolve(), cancel: noop, play: noop }),
+    contains: () => false, getElementsByClassName: () => [], getElementsByTagName: () => [],
+    toString: () => "", valueOf: () => "",
+  };
+  for (const [key, val] of Object.entries(props)) {
+    try { Object.defineProperty(base, key, { value: val, writable: true, configurable: true, enumerable: true }); }
+    catch (_) { /* برخی خواص تابع فقط‌خواندنی‌اند؛ بی‌اثر می‌ماند */ }
+  }
+  return new Proxy(base, {
+    get(target, prop) {
+      if (prop in target) return target[prop];
+      if (typeof prop === "symbol") return target[prop];
+      const nested = makeMissingElement();
+      target[prop] = nested;
+      return nested;
+    },
+    set(target, prop, value) { target[prop] = value; return true; },
+    apply() { return makeMissingElement(); },
+  });
+}
+const $ = (selector, root = document) => {
+  const el = root.querySelector(selector);
+  return el || makeMissingElement();
+};
 const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
+/** آیا واقعاً عنصری با این شناسه در صفحه هست؟ (برای اجرای فقط بخش‌های همین صفحه) */
+function isReal(selector) { return Boolean(document.querySelector(selector)); }
 const VIEWER_KEY = "atomic_viewer_token";
 
 // تم واحد: همیشه تیره (نیمه‌شب/فیروزه‌ای) — اثر تم روشن ذخیره‌شدهٔ قبلی پاک می‌شود
@@ -335,10 +382,10 @@ function fileHref(file) {
 function showToast(message, type = "success") {
   const toast = $("#toast");
   toast.textContent = message;
-  toast.className = `toast ${type}`;
+  toast.className = `toast show ${type}`;
   toast.hidden = false;
   clearTimeout(state.toastTimer);
-  state.toastTimer = setTimeout(() => { toast.hidden = true; }, 3500);
+  state.toastTimer = setTimeout(() => { toast.className = `toast ${type}`; toast.hidden = true; }, 3500);
 }
 
 async function api(path, { method = "GET", body, auth = false, userAuth = false } = {}) {
@@ -363,7 +410,6 @@ async function api(path, { method = "GET", body, auth = false, userAuth = false 
 /* ------------------------- انیمیشن ظاهر شدن بخش‌ها هنگام اسکرول ------------------------- */
 // بخش‌ها و کارت‌ها به‌صورت نرم و یکی‌یکی از پایین به بالا ظاهر می‌شوند
 const REVEAL_SINGLE = [
-  ".hero",
   ".floating-board",
   ".overall-section",
   "#publicSection",
@@ -786,6 +832,87 @@ function rankingBoardHtml(data) {
   }).join("");
 }
 
+/* ------------------------- بخش‌های زندهٔ طراحی جدید (خانه) ------------------------- */
+
+/** کارت شمارش معکوس هیرو: نزدیک‌ترین مسابقهٔ دارای مهلت */
+function renderHeroContest() {
+  const card = document.getElementById("heroCountCard");
+  if (!card) return;
+  const now = Date.now();
+  const list = Array.isArray(state.contests) ? state.contests : [];
+  const dated = list.filter((c) => c.deadline);
+  const future = dated
+    .filter((c) => new Date(c.deadline).getTime() > now)
+    .sort((a, b) => new Date(a.deadline).getTime() - new Date(b.deadline).getTime());
+  const contest = future[0] || dated[0] || list[0] || null;
+  const titleEl = document.getElementById("heroContestTitle");
+  const metaEl = document.getElementById("heroContestMeta");
+  const footEl = document.getElementById("heroCountFoot");
+  const odo = card.querySelector(".odo");
+  const btn = card.querySelector("a.btn");
+  if (!contest) {
+    if (titleEl) titleEl.textContent = "فعلاً مسابقهٔ فعالی نیست";
+    if (metaEl) metaEl.textContent = "به‌زودی مسابقهٔ بعدی اعلام می‌شود";
+    if (footEl) footEl.textContent = "—";
+    if (odo) { odo.innerHTML = ""; odo.removeAttribute("data-countdown"); }
+    if (btn) btn.hidden = true;
+    return;
+  }
+  const tags = String(contest.tags || "").split(",").map((tag) => tag.trim()).filter(Boolean);
+  if (titleEl) titleEl.textContent = contest.title || "مسابقهٔ جدید";
+  if (metaEl) metaEl.textContent = [contest.difficulty || "", ...tags].filter(Boolean).join(" • ");
+  const dl = deadlineLabel(contest.deadline);
+  if (footEl) footEl.textContent = dl.text;
+  if (btn) btn.hidden = false;
+  if (odo) odo.setAttribute("data-total", String(14 * 86400000));
+  if (odo && contest.deadline && !dl.expired && typeof window.__setCountdown === "function") {
+    window.__setCountdown(new Date(contest.deadline).getTime());
+  } else if (odo) {
+    odo.innerHTML = "";
+    odo.removeAttribute("data-countdown");
+  }
+}
+
+/** جدول کلی صفحهٔ خانه: سکوهای برندگان + جدول طراحی جدید */
+function renderHomeRanking(entries) {
+  const podium = document.getElementById("homePodium");
+  const body = document.getElementById("homeBoardBody");
+  const rows = Array.isArray(entries) ? entries : [];
+  if (podium) {
+    if (!rows.length) {
+      podium.innerHTML = '<p class="muted" style="grid-column:1/-1;text-align:center;padding:26px 0">هنوز امتیازی ثبت نشده است.</p>';
+    } else {
+      const top = rows.slice(0, 3);
+      const order = [top[1], top[0], top[2]].filter(Boolean);
+      podium.innerHTML = order.map((entry) => {
+        const rank = Number(entry.rank) || 0;
+        const fr = rank.toLocaleString("fa-IR");
+        return `
+        <div class="pod${rank === 1 ? " first" : ""}">
+          <div class="pod-rank">${rank < 10 ? "۰" : ""}${fr}</div>
+          <div class="pod-name">${escapeHtml(entry.name || "—")}</div>
+          <div class="pod-school">${escapeHtml(entry.school || "—")}</div>
+          <div class="pod-score">${Number(entry.total_score || 0).toLocaleString("fa-IR")} امتیاز</div>
+        </div>`;
+      }).join("");
+    }
+  }
+  if (body) {
+    body.innerHTML = rows.length ? rows.map((entry) => {
+      const rank = Number(entry.rank) || 0;
+      const cls = rank === 1 ? "gold" : rank === 2 ? "silver" : rank === 3 ? "bronze" : "";
+      return `
+        <tr>
+          <td><span class="rank-cell ${cls}">${rank.toLocaleString("fa-IR")}</span></td>
+          <td><b>${escapeHtml(entry.name || "—")}</b><span class="row-sub">${escapeHtml(entry.school || "—")}</span></td>
+          <td class="col-hide">${escapeHtml(entry.school || "—")}</td>
+          <td class="col-hide">${Number(entry.graded_count || 0).toLocaleString("fa-IR")} پاسخ</td>
+          <td><span class="score-pill">${Number(entry.total_score || 0).toLocaleString("fa-IR")}</span></td>
+        </tr>`;
+    }).join("") : '<tr><td colspan="5" style="text-align:center;padding:26px">هنوز امتیازی ثبت نشده است.</td></tr>';
+  }
+}
+
 /* ------------------------- اعلامیه‌ها ------------------------- */
 
 function renderAnnouncementsPublic() {
@@ -814,6 +941,7 @@ function renderAnnouncementsPublic() {
 }
 
 async function loadAnnouncementsPublic() {
+  if (!isReal("#announcementsList")) return;
   try {
     const data = await api("/announcements");
     state.announcements = data.announcements || [];
@@ -825,6 +953,7 @@ async function loadAnnouncementsPublic() {
 }
 
 async function loadRegisteredUsersCount() {
+  if (!isReal("#statRegisteredUsers") && !isReal("#userCountBadge")) return;
   try {
     const data = await api("/users/count");
     state.registeredUsers = Number(data?.count || 0);
@@ -1036,6 +1165,7 @@ function renderRankingPublic(data) {
 }
 
 async function loadRankingPublic() {
+  if (!isReal("#rankingBoard") && !isReal("#statWeek")) return;
   for (let attempt = 0; attempt < 3; attempt += 1) {
     try {
       const data = await api("/rankings");
@@ -1056,8 +1186,8 @@ async function loadRankingPublic() {
 
 /* جدول رتبه‌بندی کلی: جمع امتیاز پاسخ‌های نمره‌گرفته، بدون ریست */
 async function loadOverallRanking() {
+  if (!isReal("#overallRankingBoard") && !isReal("#homeBoardBody")) return;
   const board = $("#overallRankingBoard");
-  if (!board) return;
   for (let attempt = 0; attempt < 3; attempt += 1) {
     try {
       const data = await api("/rankings/overall");
@@ -1068,6 +1198,7 @@ async function loadOverallRanking() {
             <h3>هنوز امتیازی ثبت نشده</h3>
             <p>به‌محض اینکه نمره‌ای روی پاسخ‌ها ثبت شود، نام دانش‌آموزان اینجا نمایش داده می‌شود.</p>
           </div>`;
+        renderHomeRanking(entries);
         return;
       }
       board.innerHTML = `
@@ -1106,6 +1237,7 @@ async function loadOverallRanking() {
             </tbody>
           </table>
         </div>`;
+      renderHomeRanking(entries);
       return;
     } catch {
       if (attempt < 2) await delay(1200 * (attempt + 1));
@@ -1193,7 +1325,7 @@ function renderPublicContests() {
     const tags = String(contest.tags || "").split(",").map((tag) => tag.trim()).filter(Boolean);
     const participants = Number(contest.participants_count || 0);
     return `
-      <article class="contest-card" data-id="${contest.id}">
+      <article class="contest-card" data-id="${contest.id}" data-status="${deadline.expired ? "done" : "active"}">
         <div class="card-top">
           <span class="badge ${difficultyClass(contest.difficulty)}">${escapeHtml(contest.difficulty)}</span>
           <div class="card-top-meta">
@@ -1255,12 +1387,14 @@ function renderPublicContests() {
 }
 
 async function loadContests(showLoading = false) {
+  if (!isReal("#contestsGrid") && !isReal("#heroCountCard") && !isReal("#adminSection")) return;
   if (showLoading) renderSkeletons();
   try {
     const data = await api("/contests");
     state.contests = data.contests || [];
     state.contestStats = data.stats || { participants: 0 };
     renderPublicContests();
+    renderHeroContest();
   } catch (err) {
     renderEmpty("فعلاً نمی‌توانیم مسابقات را نمایش دهیم", "اتصال برقرار نشد. چند لحظه بعد دوباره تلاش کنید.");
     showToast("اتصال به سرور برقرار نشد", "error");
@@ -1421,8 +1555,10 @@ async function restoreUserSession() {
 /* ------------------------- پنل مدیریت ------------------------- */
 
 function showTab(tab) {
-  $$(".admin-tabs button").forEach((button) => {
-    button.classList.toggle("active", button.dataset.tab === tab);
+  $$(".admin-tabs button, .admin-side [data-tab]").forEach((button) => {
+    const on = button.dataset.tab === tab;
+    button.classList.toggle("active", on);
+    button.classList.toggle("on", on);
   });
   $$(".tab-panel").forEach((panel) => { panel.hidden = panel.id !== `tab-${tab}`; });
 
@@ -1437,6 +1573,8 @@ function showTab(tab) {
 function enterAdmin() {
   $("#adminSection").hidden = false;
   $("#adminLoginBtn").hidden = true;
+  const gate = document.getElementById("adminGate");
+  if (gate) gate.hidden = true;
   showTab("create");
   loadAdminContests();
   loadSubmissions();
@@ -1483,6 +1621,8 @@ function exitAdmin() {
   localStorage.removeItem("atomic_admin_token");
   $("#adminSection").hidden = true;
   $("#adminLoginBtn").hidden = false;
+  const gate = document.getElementById("adminGate");
+  if (gate) gate.hidden = false;
   showToast("از پنل مدیریت خارج شدید.");
   // برگرداندن دکمه کارت‌ها به حالت قبل (ثبت نام یا ارسال پاسخ)
   if (state.contests.length) renderPublicContests();
@@ -2548,7 +2688,7 @@ $("#accountBtn").addEventListener("click", showAccountModal);
   const burger = $("#navBurger");
   const menu = $("#mobileMenu");
   const header = document.querySelector(".site-header");
-  if (!burger || !menu) return;
+  if (!isReal("#navBurger") || !isReal("#mobileMenu")) return;
   let closeTimer = null;
 
   /* قفل اسکرول سراسری (html + body) هنگام باز بودن منو */
@@ -2701,7 +2841,7 @@ const annCancel = document.getElementById("announcementCancelEditBtn");
 if (annCancel) annCancel.addEventListener("click", resetAnnouncementForm);
 const courseCancel = document.getElementById("courseCancelEditBtn");
 if (courseCancel) courseCancel.addEventListener("click", resetCourseForm);
-$$(".admin-tabs button").forEach((button) => {
+$$(".admin-tabs button, .admin-side [data-tab]").forEach((button) => {
   button.addEventListener("click", () => showTab(button.dataset.tab));
 });
 
@@ -2726,7 +2866,6 @@ async function restoreAdminSession() {
 }
 
 async function init() {
-  setupCodeBackground();
   initAllJalaliGroups();
   setupScrollReveal();
   await boot();

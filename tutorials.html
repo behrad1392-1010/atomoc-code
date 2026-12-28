@@ -1,89 +1,94 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="fa" dir="rtl">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>آموزش‌ها | انجمن برنامه‌نویسی مدرسه انرژی اتمی بندرعباس</title>
-    <link rel="stylesheet" href="./assets/styles.css?v=9" />
-    <link rel="preload" href="./assets/fonts/Vazir.ttf" as="font" type="font/ttf" crossorigin />
-  </head>
-  <body id="top">
-    <!-- هدر سایت (دقیقاً مثل صفحهٔ اصلی) -->
-    <header class="site-header">
-      <div class="header-inner">
-        <a class="brand" href="./index.html" aria-label="صفحه اصلی مسابقات">
-          <span class="brand-icon">⚛️</span>
-          <span class="brand-text">
-            <strong>انجمن برنامه‌نویسی</strong>
-            <small>مدرسه انرژی اتمی بندرعباس</small>
-          </span>
-        </a>
-        <nav class="header-nav" aria-label="منوی اصلی">
-          <div class="nav-dropdown">
-            <button type="button" class="nav-trigger" data-dropdown="explore" aria-expanded="false">
-              🧭 بخش‌ها <span class="nav-caret">▾</span>
-            </button>
-            <div class="nav-menu" id="menu-explore" hidden>
-              <a href="./index.html#floatingBoard">📊 داشبورد و اعلامیه‌ها</a>
-              <a href="./index.html#publicSection">🎯 مسابقات فعال</a>
-              <a href="./index.html#rankingSection">🏆 رتبه‌بندی هفتگی</a>
-              <a href="./index.html#aboutSection">ℹ️ دربارهٔ انجمن</a>
-              <a href="./index.html#guideSection">📚 راهنمای شرکت</a>
-              <a href="./tutorials.html">🎓 آموزش‌های انجمن</a>
-            </div>
-          </div>
-          <div class="nav-dropdown">
-            <button type="button" class="nav-trigger" data-dropdown="dashboard" aria-expanded="false">
-              📊 داشبورد <span class="nav-caret">▾</span>
-            </button>
-            <div class="nav-menu" id="menu-dashboard" hidden>
-              <a href="./index.html">🔄 بروزرسانی مسابقات</a>
-              <a href="./index.html">📋 پاسخ‌های من</a>
-              <a href="./index.html">🔐 ورود مدیر</a>
-            </div>
-          </div>
-          <a class="nav-trigger nav-trigger-active" href="./tutorials.html" aria-current="page">📚 آموزش‌ها</a>
-          <button type="button" id="accountBtn" class="nav-trigger">👤 ثبت‌نام / حساب کاربری</button>
-          <span class="live-indicator"><i></i> آنلاین</span>
-        </nav>
-        <button type="button" class="nav-burger" id="navBurger" aria-label="باز کردن منو" aria-expanded="false" aria-controls="mobileMenu">
-          <span class="burger-lines" aria-hidden="true">
-            <span></span><span></span><span></span>
-          </span>
-        </button>
-      </div>
-    </header>
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>آموزش‌ها | اتم کد</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Vazirmatn:wght@400;500;700;900&display=swap" rel="stylesheet" />
+<link rel="preload" href="./assets/fonts/Vazir.ttf" as="font" type="font/ttf" crossorigin />
+<link rel="stylesheet" href="./assets/styles.css?v=10" />
+<link rel="stylesheet" href="./assets/design.css?v=10" />
+</head>
+<body>
 
-    <!-- منوی موبایل (مثل صفحهٔ اصلی) -->
-    <div class="mobile-menu" id="mobileMenu" hidden>
-      <nav aria-label="منوی موبایل">
-        <p class="mobile-section-title">بخش‌های اصلی</p>
-        <a href="./index.html#floatingBoard">📊 داشبورد و اعلامیه‌ها <span class="mm-chevron">‹</span></a>
-        <a href="./index.html#publicSection">🎯 مسابقات فعال <span class="mm-chevron">‹</span></a>
-        <a href="./index.html#rankingSection">🏆 رتبه‌بندی هفتگی <span class="mm-chevron">‹</span></a>
-        <a href="./index.html#announcementsSection">📢 اعلامیه‌ها <span class="mm-chevron">‹</span></a>
-        <a href="./index.html#guideSection">📚 راهنمای شرکت <span class="mm-chevron">‹</span></a>
-        <p class="mobile-section-title">حساب کاربری</p>
-        <button type="button" data-mobile-action="account">👤 ثبت‌نام / حساب کاربری <span class="mm-chevron">‹</span></button>
-        <button type="button" data-mobile-action="admin">🔐 ورود مدیر <span class="mm-chevron">‹</span></button>
-        <p class="mobile-section-title">تنظیمات و اطلاعات</p>
-        <a href="./index.html#aboutSection">ℹ️ دربارهٔ انجمن <span class="mm-chevron">‹</span></a>
-      </nav>
+<div class="loader" id="loader" role="status" aria-label="در حال آماده‌سازی">
+  <div class="loader-panels"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <div class="loader-core">
+    <div class="loader-art">
+      <div class="ring"></div>
+      <div class="ring r2"></div>
+      <svg viewBox="0 0 120 120" aria-hidden="true">
+        <path class="p1" d="M60 14 L74 46 L108 50 L82 72 L90 106 L60 88 L30 106 L38 72 L12 50 L46 46 Z" />
+        <circle class="p2" cx="60" cy="60" r="16" />
+        <path class="p3" d="M60 30 Q78 60 60 90 Q42 60 60 30" />
+      </svg>
     </div>
+    <div class="loader-num"><b>0</b><small>٪</small></div>
+    <div class="loader-label">در حال باز کردن جزوه‌ها…</div>
+    <div class="loader-bar"><i></i></div>
+  </div>
+</div>
 
-    <div class="page-shell">
-      <!-- معرفی صفحه آموزش‌ها -->
-      <section class="hero tutorials-hero">
-        <span class="hero-badge">📚 آموزش‌های انجمن برنامه‌نویسی</span>
-        <h1>از صفر تا <span>حرفه‌ای</span> کد بزن</h1>
-        <p>
-          اینجا دوره‌های آموزشی انجمن برنامه‌نویسی انرژی اتمی بندرعباس قرار دارد:
-          طراحی سایت فرانت‌اند، پایتون و دوره‌های تازهٔ دیگر. قسمت اول هر دوره
-          برای همه رایگان است؛ برای ادامهٔ درس‌ها کافی است یک بار ثبت‌نام کنی.
-        </p>
-      </section>
+<div class="wipe" id="wipe" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
 
-      <!-- لیست دوره‌ها -->
+<header class="topbar">
+  <div class="wrap topbar-in">
+    <a class="brand" href="index.html">
+      <span class="brand-mark">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#f2f6fa" stroke-width="2.2" stroke-linecap="round">
+          <circle cx="12" cy="12" r="2.6" fill="#00c9d8" stroke="none"/>
+          <ellipse cx="12" cy="12" rx="10" ry="4.6"/>
+          <ellipse cx="12" cy="12" rx="10" ry="4.6" transform="rotate(60 12 12)"/>
+          <ellipse cx="12" cy="12" rx="10" ry="4.6" transform="rotate(120 12 12)"/>
+        </svg>
+      </span>
+      <span class="brand-txt"><b>اتم کد</b><span>انجمن برنامه‌نویسی انرژی اتمی</span></span>
+    </a>
+    <nav class="nav">
+      <a href="index.html">خانه</a>
+      <a href="contests.html">مسابقات</a>
+      <a href="ranking.html">رتبه‌بندی</a>
+      <a href="tutorials.html">آموزش‌ها</a>
+      <a href="about.html">دربارهٔ ما</a>
+      <a href="contact.html">ارتباط</a>
+    </nav>
+    <div class="topbar-cta">
+      <a class="btn btn-sm keep" href="index.html" id="myAnswersNavBtn">📋 پاسخ‌های من</a>
+      <button class="btn btn-sm" id="accountBtn">ثبت‌نام</button>
+      <a class="btn btn-ink btn-sm" href="admin.html">پنل مدیریت</a>
+      <button class="burger" id="burger" aria-label="منو" aria-expanded="false"><i></i><i></i><i></i></button>
+    </div>
+  </div>
+</header>
+
+<nav class="mobile-menu" id="navDrawer">
+  <a href="index.html">خانه</a>
+  <a href="contests.html">مسابقات</a>
+  <a href="ranking.html">رتبه‌بندی</a>
+  <a href="tutorials.html">آموزش‌ها</a>
+  <a href="about.html">دربارهٔ ما</a>
+  <a href="contact.html">ارتباط با ما</a>
+  <a href="admin.html">پنل مدیریت</a>
+  <button type="button" data-mobile-action="account">👤 ثبت‌نام / حساب کاربری</button>
+  <button type="button" data-mobile-action="my-answers">📋 پاسخ‌های من</button>
+</nav>
+
+<div class="wrap">
+  <div class="crumb"><a href="index.html">خانه</a> / <span>آموزش‌ها</span></div>
+</div>
+
+<section class="page-head">
+  <div class="wrap">
+    <h1 class="display">آموزش‌ها</h1>
+    <p class="lead" style="margin-top:14px">
+      از اولین تگ HTML تا الگوریتم‌های مسابقه‌ای — قدم‌به‌قدم، با مثال و تمرین. مسیرت را انتخاب کن.
+    </p>
+
+  </div>
+</section>
+
+<section class="section" style="padding-top:0">
+  <div class="wrap">
       <section id="coursesSection">
         <div class="section-heading">
           <h2>دوره‌های آموزشی</h2>
@@ -96,23 +101,25 @@
         </div>
       </section>
 
-      <!-- جزئیات دوره -->
       <section id="courseSection" hidden>
         <div class="course-detail-head">
           <button type="button" class="btn btn-ghost btn-small" id="backToCoursesBtn">→ بازگشت به همهٔ دوره‌ها</button>
         </div>
         <div id="courseDetail"></div>
       </section>
+  </div>
+</section>    </div>
+  </div>
+</section>
 
-      <footer class="site-footer">
-        <span>⚛️ مدرسه انرژی اتمی — مسابقات کدنویسی</span>
-        <span class="footer-credit" aria-label="ساخته شده با عشق توسط بهراد طالبی">
-          <span class="credit-heart" aria-hidden="true">❤️</span>
-          <span class="credit-text">ساخته شده با عشق توسط <strong>بهراد طالبی</strong></span>
-        </span>
-        <a class="admin-link" href="./index.html">🔐 صفحهٔ اصلی</a>
-      </footer>
+<footer class="footer">
+  <div class="wrap">
+    <div class="footer-bottom" style="border-top:0">
+      <span>© ۱۴۰۵ انجمن برنامه‌نویسی انرژی اتمی بندرعباس</span>
+      <span class="mono">TUTORIALS / 06</span>
     </div>
+  </div>
+</footer>
 
     <!-- مطالعهٔ درس -->
     <div class="modal" id="lessonModal" hidden>
@@ -147,9 +154,10 @@
       </div>
     </div>
 
-    <div class="toast" id="toast" hidden></div>
 
-    <script src="./assets/config.js"></script>
-    <script src="./assets/tutorials.js?v=9"></script>
-  </body>
+<div class="toast" id="toast" role="status"></div>
+<script src="./assets/config.js"></script>
+<script src="./assets/tutorials.js?v=10"></script>
+<script src="./assets/ui.js?v=10"></script>
+</body>
 </html>

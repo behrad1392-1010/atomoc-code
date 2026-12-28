@@ -640,7 +640,8 @@ function bindEvents() {
 
 /* ------------------------------ شروع ------------------------------ */
 function init() {
-  setupCodeBackground();
+  // پس‌زمینهٔ کد متحرک قدیمی در طرح جدید استفاده نمی‌شود
+  // setupCodeBackground();
   bindEvents();
   loadCourses();
 }

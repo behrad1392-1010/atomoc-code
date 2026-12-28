@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>رتبه‌بندی | اتم کد</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Vazirmatn:wght@400;500;700;900&display=swap" rel="stylesheet" />
+<link rel="preload" href="./assets/fonts/Vazir.ttf" as="font" type="font/ttf" crossorigin />
+<link rel="stylesheet" href="./assets/styles.css?v=10" />
+<link rel="stylesheet" href="./assets/design.css?v=10" />
+</head>
+<body>
+
+<div class="loader" id="loader" role="status" aria-label="در حال آماده‌سازی">
+  <div class="loader-panels"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <div class="loader-core">
+    <div class="loader-art">
+      <div class="ring"></div>
+      <div class="ring r2"></div>
+      <svg viewBox="0 0 120 120" aria-hidden="true">
+        <path class="p1" d="M60 14 L74 46 L108 50 L82 72 L90 106 L60 88 L30 106 L38 72 L12 50 L46 46 Z" />
+        <circle class="p2" cx="60" cy="60" r="16" />
+        <path class="p3" d="M60 30 Q78 60 60 90 Q42 60 60 30" />
+      </svg>
+    </div>
+    <div class="loader-num"><b>0</b><small>٪</small></div>
+    <div class="loader-label">در حال شمردن امتیازها…</div>
+    <div class="loader-bar"><i></i></div>
+  </div>
+</div>
+
+<div class="wipe" id="wipe" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+
+<header class="topbar">
+  <div class="wrap topbar-in">
+    <a class="brand" href="index.html">
+      <span class="brand-mark">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#f2f6fa" stroke-width="2.2" stroke-linecap="round">
+          <circle cx="12" cy="12" r="2.6" fill="#00c9d8" stroke="none"/>
+          <ellipse cx="12" cy="12" rx="10" ry="4.6"/>
+          <ellipse cx="12" cy="12" rx="10" ry="4.6" transform="rotate(60 12 12)"/>
+          <ellipse cx="12" cy="12" rx="10" ry="4.6" transform="rotate(120 12 12)"/>
+        </svg>
+      </span>
+      <span class="brand-txt"><b>اتم کد</b><span>انجمن برنامه‌نویسی انرژی اتمی</span></span>
+    </a>
+    <nav class="nav">
+      <a href="index.html">خانه</a>
+      <a href="contests.html">مسابقات</a>
+      <a href="ranking.html">رتبه‌بندی</a>
+      <a href="tutorials.html">آموزش‌ها</a>
+      <a href="about.html">دربارهٔ ما</a>
+      <a href="contact.html">ارتباط</a>
+    </nav>
+    <div class="topbar-cta">
+      <button class="btn btn-sm keep" id="myAnswersNavBtn">📋 پاسخ‌های من</button>
+      <button class="btn btn-sm" id="accountBtn">ثبت‌نام</button>
+      <a class="btn btn-ink btn-sm" href="admin.html">پنل مدیریت</a>
+      <button class="burger" id="burger" aria-label="منو" aria-expanded="false"><i></i><i></i><i></i></button>
+    </div>
+  </div>
+</header>
+
+<nav class="mobile-menu" id="navDrawer">
+  <a href="index.html">خانه</a>
+  <a href="contests.html">مسابقات</a>
+  <a href="ranking.html">رتبه‌بندی</a>
+  <a href="tutorials.html">آموزش‌ها</a>
+  <a href="about.html">دربارهٔ ما</a>
+  <a href="contact.html">ارتباط با ما</a>
+  <a href="admin.html">پنل مدیریت</a>
+  <button type="button" data-mobile-action="account">👤 ثبت‌نام / حساب کاربری</button>
+  <button type="button" data-mobile-action="my-answers">📋 پاسخ‌های من</button>
+  <button type="button" id="refreshBtn">🔄 بروزرسانی مسابقات</button>
+</nav>
+
+<div class="wrap">
+  <div class="crumb"><a href="index.html">خانه</a> / <span>رتبه‌بندی</span></div>
+</div>
+
+<section class="page-head">
+  <div class="wrap">
+    <h1 class="display">جدول <span class="hl">رتبه‌بندی</span></h1>
+    <p class="lead" style="margin-top:14px">
+      جدول کلی بر اساس مجموع نمرهٔ پاسخ‌های تأییدشده ساخته می‌شود. هر نمره کنار نام و نظر مدیر ثبت می‌شود.
+    </p>
+  </div>
+</section>
+
+<section class="section" style="padding-top:0">
+  <div class="wrap">
+
+    <div class="podium" id="homePodium">
+      <p class="muted" style="grid-column:1/-1;text-align:center;padding:26px 0">در حال بارگذاری جدول…</p>
+    </div>
+
+    <div class="table-box rv">
+      <table class="board">
+        <thead>
+          <tr><th>رتبه</th><th>نام و نام خانوادگی</th><th class="col-hide">مدرسه</th><th class="col-hide">تعداد نمره</th><th>امتیاز کل</th></tr>
+        </thead>
+        <tbody id="homeBoardBody"><tr><td colspan="5" style="text-align:center;padding:26px">در حال بارگذاری…</td></tr></tbody>
+      </table>
+    </div>
+
+      <section class="ranking-section" id="rankingSection" hidden>
+        <div class="section-heading">
+          <h2>🏆 رتبهبندی هفتگی</h2>
+          <div class="ranking-meta">
+            <p id="rankingWeekLabel">—</p>
+            <p class="ranking-contest-label" id="rankingContestLabel" hidden></p>
+          </div>
+        </div>
+        <div class="ranking-board" id="rankingBoard"></div>
+      </section>
+
+    <div class="grid-3" style="margin-top:34px">
+      <div class="info-tile rv"><div>🏅</div><div><b>چطور امتیاز جمع می‌شود؟</b><p>مجموع نمرهٔ ۰ تا ۱۰۰ همهٔ پاسخ‌هایی که مدیر نمره داده است.</p></div></div>
+      <div class="info-tile rv d1"><div>👁</div><div><b>همه چیز شفاف است</b><p>نمره و نظر کنار نامت دیده می‌شود؛ نمرهٔ بدون نظر ثبت نمی‌شود.</p></div></div>
+      <div class="info-tile rv d2"><div>🔄</div><div><b>جدول زنده است</b><p>به‌محض ثبت نمرهٔ جدید، جدول و سکوها به‌روز می‌شوند.</p></div></div>
+    </div>
+
+  </div>
+</section>
+
+<footer class="footer">
+  <div class="wrap">
+    <div class="footer-bottom" style="border-top:0">
+      <span>© ۱۴۰۵ انجمن برنامه‌نویسی انرژی اتمی بندرعباس</span>
+      <span class="mono">RANKING / LIVE</span>
+    </div>
+  </div>
+</footer>
+
+    <!-- پنجره ثبت‌نام و حساب کاربری -->
+    <div class="modal" id="accountModal" hidden>
+      <div class="modal-card account-modal-card">
+        <button type="button" class="modal-close" id="accountCloseBtn" aria-label="بستن">×</button>
+        <div id="registerView">
+          <h2>👤 ساخت حساب کاربری</h2>
+          <p>با ثبت‌نام، اطلاعاتت برای شرکت در مسابقه‌ها ذخیره می‌شود.</p>
+          <form id="registerForm" class="account-form" autocomplete="on">
+            <div class="field"><label for="regFullName">اسم و فامیل *</label><input id="regFullName" maxlength="100" required placeholder="نام و نام خانوادگی" /></div>
+            <div class="field"><label for="regSchool">مدرسه *</label><input id="regSchool" maxlength="120" required placeholder="نام مدرسه" /></div>
+            <div class="field"><label for="regGrade">پایه *</label><select id="regGrade" required><option value="">انتخاب پایه</option><option>هفتم</option><option>هشتم</option><option>نهم</option><option>دهم</option><option>یازدهم</option><option>دوازدهم</option><option>سایر</option></select></div>
+            <div class="field"><label for="regMobile">شماره موبایل</label><input id="regMobile" type="tel" inputmode="tel" maxlength="20" placeholder="اختیاری" /><small>شماره موبایل را برای این می‌خواهیم که اگر برنده مسابقه شدید بتوانیم با شما ارتباط بگیریم؛ وارد کردن آن ضروری نیست.</small></div>
+            <div class="field"><label for="regPassword">رمز عبور *</label><input id="regPassword" type="password" minlength="8" required autocomplete="new-password" placeholder="حداقل ۸ کاراکتر" /></div>
+            <p class="form-message" id="registerError" aria-live="polite"></p>
+            <button type="submit" class="btn btn-primary" id="registerSubmitBtn">ثبت‌نام و ورود به حساب</button>
+          </form>
+        </div>
+        <div id="accountView" hidden>
+          <h2>سلام، <span id="accountName"></span> 👋</h2>
+          <p>حساب کاربری شما روی این دستگاه فعال می‌ماند تا زمانی که خودتان آن را حذف کنید.</p>
+          <div class="account-summary" id="accountSummary"></div>
+          <button type="button" class="btn btn-ghost account-my-answers" id="accountMyAnswersBtn">📋 پاسخ‌های من</button>
+          <button type="button" class="btn btn-danger-ghost" id="deleteAccountBtn">حذف حساب کاربری</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- پاسخهای خود شرکتکننده (بدون نیاز به ورود مدیر) -->
+    <div class="modal" id="myAnswersModal" hidden>
+      <div class="modal-card wide">
+        <div class="modal-head">
+          <div>
+            <h2>📋 پاسخهای من</h2>
+            <p>پاسخهای ارسالشده از این مرورگر و وضعیت بررسی آنها. فقط خودتان و مدیر میتوانید این پاسخها را ببینید.</p>
+          </div>
+          <button type="button" class="btn btn-ghost btn-small" data-action="close-my-answers">✕ بستن</button>
+        </div>
+        <div id="myAnswersList"></div>
+      </div>
+    </div>
+
+
+<div class="toast" id="toast" role="status"></div>
+<script src="./assets/config.js"></script>
+<script src="./assets/app.js?v=10"></script>
+<script src="./assets/ui.js?v=10"></script>
+</body>
+</html>

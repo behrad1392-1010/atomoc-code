@@ -1,550 +1,342 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="fa" dir="rtl">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>انجمن برنامه‌نویسی | مدرسه انرژی اتمی بندرعباس</title>
-    <link rel="stylesheet" href="./assets/styles.css?v=9" />
-    <link rel="preload" href="./assets/fonts/Vazir.ttf" as="font" type="font/ttf" crossorigin />
-  </head>
-  <body id="top">
-    <!-- هدر داشبوردی سایت -->
-    <header class="site-header">
-      <div class="header-inner">
-        <a class="brand" href="#top" aria-label="صفحه اصلی مسابقات">
-          <span class="brand-icon">⚛️</span>
-          <span class="brand-text">
-            <strong>انجمن برنامه‌نویسی</strong>
-            <small>مدرسه انرژی اتمی بندرعباس</small>
-          </span>
-        </a>
-        <nav class="header-nav" aria-label="منوی اصلی">
-          <div class="nav-dropdown">
-            <button type="button" class="nav-trigger" data-dropdown="explore" aria-expanded="false">
-              🧭 بخش‌ها <span class="nav-caret">▾</span>
-            </button>
-            <div class="nav-menu" id="menu-explore" hidden>
-              <a href="#floatingBoard">📊 داشبورد و اعلامیه‌ها</a>
-              <a href="#publicSection">🎯 مسابقات فعال</a>
-              <a href="#rankingSection">🏆 رتبه‌بندی هفتگی</a>
-              <a href="#aboutSection">ℹ️ دربارهٔ انجمن</a>
-              <a href="#guideSection">📚 راهنمای شرکت</a>
-              <a href="./tutorials.html">🎓 آموزش‌های انجمن</a>
-            </div>
-          </div>
-          <div class="nav-dropdown">
-            <button type="button" class="nav-trigger" data-dropdown="dashboard" aria-expanded="false">
-              📊 داشبورد <span class="nav-caret">▾</span>
-            </button>
-            <div class="nav-menu" id="menu-dashboard" hidden>
-              <button type="button" id="refreshBtn">🔄 بروزرسانی مسابقات</button>
-              <button type="button" id="headerLoginBtn">🔐 ورود مدیر</button>
-            </div>
-          </div>
-          <a class="nav-trigger" href="./tutorials.html">📚 آموزش‌ها</a>
-          <button type="button" id="myAnswersNavBtn" class="nav-trigger nav-my-answers">📋 پاسخ‌های من</button>
-          <button type="button" id="accountBtn" class="nav-trigger">👤 ثبت‌نام / حساب کاربری</button>
-          <span class="live-indicator"><i></i> آنلاین</span>
-        </nav>
-        <!-- دکمهٔ همیشه‌نمایان «پاسخ‌های من» فقط در موبایل (کنار منو) -->
-        <button type="button" class="mobile-my-answers" id="myAnswersMobileBtn" aria-label="پاسخ‌های من"><span class="mm-icon" aria-hidden="true">📋</span><span class="mm-label">پاسخ‌های من</span></button>
-        <button type="button" class="nav-burger" id="navBurger" aria-label="باز کردن منو" aria-expanded="false" aria-controls="mobileMenu">
-          <span class="burger-lines" aria-hidden="true">
-            <span></span><span></span><span></span>
-          </span>
-        </button>
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>اتم کد | انجمن برنامه‌نویسی انرژی اتمی بندرعباس</title>
+<meta name="description" content="سایت مسابقات و یادگیری برنامه‌نویسی انجمن اتم کد — دبیرستان انرژی اتمی بندرعباس" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Vazirmatn:wght@400;500;700;900&display=swap" rel="stylesheet" />
+<link rel="preload" href="./assets/fonts/Vazir.ttf" as="font" type="font/ttf" crossorigin />
+<link rel="stylesheet" href="./assets/styles.css?v=10" />
+<link rel="stylesheet" href="./assets/design.css?v=10" />
+</head>
+<body>
+
+<!-- ===== لودر / صفحهٔ انتظار ===== -->
+<div class="loader" id="loader" role="status" aria-label="در حال آماده‌سازی">
+  <div class="loader-panels"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <div class="loader-core">
+    <div class="loader-art">
+      <div class="ring"></div>
+      <div class="ring r2"></div>
+      <svg viewBox="0 0 120 120" aria-hidden="true">
+        <path class="p1" d="M60 14 L74 46 L108 50 L82 72 L90 106 L60 88 L30 106 L38 72 L12 50 L46 46 Z" />
+        <circle class="p2" cx="60" cy="60" r="16" />
+        <path class="p3" d="M60 30 Q78 60 60 90 Q42 60 60 30" />
+      </svg>
+    </div>
+    <div class="loader-num"><b>0</b><small>٪</small></div>
+    <div class="loader-label">در حال چیدن صفحه‌ها…</div>
+    <div class="loader-bar"><i></i></div>
+  </div>
+</div>
+
+<!-- ===== پوشش تعویض صفحه ===== -->
+<div class="wipe" id="wipe" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+
+<!-- ===== هدر ===== -->
+<header class="topbar">
+  <div class="wrap topbar-in">
+    <a class="brand" href="index.html">
+      <span class="brand-mark">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#f2f6fa" stroke-width="2.2" stroke-linecap="round">
+          <circle cx="12" cy="12" r="2.6" fill="#00c9d8" stroke="none"/>
+          <ellipse cx="12" cy="12" rx="10" ry="4.6"/>
+          <ellipse cx="12" cy="12" rx="10" ry="4.6" transform="rotate(60 12 12)"/>
+          <ellipse cx="12" cy="12" rx="10" ry="4.6" transform="rotate(120 12 12)"/>
+        </svg>
+      </span>
+      <span class="brand-txt"><b>اتم کد</b><span>انجمن برنامه‌نویسی انرژی اتمی</span></span>
+    </a>
+
+    <nav class="nav">
+      <a href="index.html">خانه</a>
+      <a href="contests.html">مسابقات</a>
+      <a href="ranking.html">رتبه‌بندی</a>
+      <a href="tutorials.html">آموزش‌ها</a>
+      <a href="about.html">دربارهٔ ما</a>
+      <a href="contact.html">ارتباط</a>
+    </nav>
+
+    <div class="topbar-cta">
+      <button class="btn btn-sm keep" id="myAnswersNavBtn">📋 پاسخ‌های من</button>
+      <button class="btn btn-sm" id="accountBtn">ثبت‌نام</button>
+      <a class="btn btn-ink btn-sm" href="admin.html">پنل مدیریت</a>
+      <button class="burger" id="burger" aria-label="منو" aria-expanded="false"><i></i><i></i><i></i></button>
+    </div>
+  </div>
+</header>
+
+<nav class="mobile-menu" id="navDrawer">
+  <a href="index.html">خانه</a>
+  <a href="contests.html">مسابقات</a>
+  <a href="ranking.html">رتبه‌بندی</a>
+  <a href="tutorials.html">آموزش‌ها</a>
+  <a href="about.html">دربارهٔ ما</a>
+  <a href="contact.html">ارتباط با ما</a>
+  <a href="admin.html">پنل مدیریت</a>
+  <button type="button" data-mobile-action="account">👤 ثبت‌نام / حساب کاربری</button>
+  <button type="button" data-mobile-action="my-answers">📋 پاسخ‌های من</button>
+  <button type="button" id="refreshBtn">🔄 بروزرسانی مسابقات</button>
+</nav>
+
+<!-- ===== بنر متحرک ===== -->
+<div class="ticker" aria-hidden="true">
+  <div class="ticker-track">
+    <span>ثبت‌نام باز است ✦ جدول رتبه‌بندی کلی زنده است ✦ هر پاسخ نمره و نظر مدیر را می‌بیند ✦ یادگیری رایگان پایتون و فرانت‌اند ✦ مسابقهٔ جدید هر هفته ✦</span>
+    <span>ثبت‌نام باز است ✦ جدول رتبه‌بندی کلی زنده است ✦ هر پاسخ نمره و نظر مدیر را می‌بیند ✦ یادگیری رایگان پایتون و فرانت‌اند ✦ مسابقهٔ جدید هر هفته ✦</span>
+  </div>
+</div>
+
+<!-- ===== هیرو ===== -->
+<section class="hero">
+  <svg class="hero-star" viewBox="0 0 200 200" aria-hidden="true">
+    <path d="M100 6 L124 68 L190 74 L140 118 L154 184 L100 148 L46 184 L60 118 L10 74 L76 68 Z" fill="none" stroke="#00c9d8" stroke-width="4"/>
+    <circle cx="100" cy="100" r="46" fill="none" stroke="#00c9d8" stroke-width="4"/>
+  </svg>
+
+  <div class="wrap hero-grid">
+    <div>
+      <div class="hero-eyebrow"><span class="dot"></span> دبیرستان انرژی اتمی بندرعباس — فصل جدید مسابقات</div>
+      <h1 class="display">
+        اینجا ایده‌ها<br />
+        به <span class="hl">کد</span> تبدیل<br />
+        می‌شوند.
+      </h1>
+      <p class="lead">
+        انجمن برنامه‌نویسی انرژی اتمی بندرعباس؛ جایی برای یادگیری فرانت‌اند و پایتون،
+        مسابقه دادن و دیده شدن. پاسخ بفرست، نمره بگیر، بالای جدول بایست.
+      </p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="contests.html">مسابقات فعال ←</a>
+        <a class="btn" href="tutorials.html">شروع یادگیری</a>
+        <a class="btn btn-ghost" href="ranking.html">🏆 جدول کلی</a>
       </div>
-    </header>
 
-    <!-- منوی موبایل: فقط در موبایل، آیتم‌های تخت بدون زیرمجموعه -->
-    <div class="mobile-menu" id="mobileMenu" hidden>
-      <nav aria-label="منوی موبایل">
-        <p class="mobile-section-title">بخش‌های اصلی</p>
-        <a href="#floatingBoard">📊 داشبورد و اعلامیه‌ها <span class="mm-chevron">‹</span></a>
-        <a href="#publicSection">🎯 مسابقات فعال <span class="mm-chevron">‹</span></a>
-        <a href="#rankingSection">🏆 رتبه‌بندی هفتگی <span class="mm-chevron">‹</span></a>
-        <a href="#announcementsSection">📢 اعلامیه‌ها <span class="mm-chevron">‹</span></a>
-        <a href="#guideSection">📚 راهنمای شرکت <span class="mm-chevron">‹</span></a>
-        <p class="mobile-section-title">حساب کاربری</p>
-        <button type="button" data-mobile-action="account">👤 ثبت‌نام / حساب کاربری <span class="mm-chevron">‹</span></button>
-        <button type="button" data-mobile-action="my-answers">📋 پاسخ‌های من <span class="mm-chevron">‹</span></button>
-        <button type="button" data-mobile-action="admin">🔐 ورود مدیر <span class="mm-chevron">‹</span></button>
-        <p class="mobile-section-title">تنظیمات و اطلاعات</p>
-        <button type="button" data-mobile-action="refresh">🔄 بروزرسانی مسابقات <span class="mm-chevron">‹</span></button>
-        <a href="#aboutSection">ℹ️ دربارهٔ انجمن <span class="mm-chevron">‹</span></a>
-      </nav>
+      <div class="hero-stats">
+        <div><b id="statActiveContests">۰</b><span>مسابقهٔ فعال</span></div>
+        <div><b id="statParticipants">۰</b><span>شرکت‌کننده</span></div>
+        <div><b id="statRegisteredUsers">۰</b><span>کاربر ثبت‌نامی</span></div>
+        <div><b id="statWeek">—</b><span>هفتهٔ رتبه‌بندی</span></div>
+      </div>
     </div>
 
-    <div class="page-shell">
-      <!-- معرفی سایت -->
-      <section class="hero">
-        <span class="hero-badge">⚛️ انجمن برنامه‌نویسی انرژی اتمی بندرعباس</span>
-        <h1>اینجا ایده‌ها به <span>کد</span> تبدیل می‌شوند</h1>
-        <p>
-          به دنیای خلاقیت، فناوری و کدنویسی خوش آمدید! انجمن برنامه‌نویسی انرژی اتمی
-          بندرعباس مجموعه‌ای دانش‌آموزی است که برای گسترش فرهنگ برنامه‌نویسی، تقویت
-          مهارت‌های فنی و پرورش استعدادهای علاقه‌مند به فناوری تلاش می‌کند. در این
-          صفحه می‌توانید مسابقات فعال، رتبه‌بندی هفتگی و تازه‌ترین اعلامیه‌های انجمن را
-          ببینید.
-        </p>
-        <a class="hero-tutorials-cta" href="./tutorials.html">
-          <span class="htc-icon" aria-hidden="true">🎓</span>
-          <span class="htc-body">
-            <strong>آموزش‌های انجمن</strong>
-            <small>فرانت‌اند و پایتون — از صفر، قدم‌به‌قدم با درس رایگان</small>
+    <!-- کارت شمارش معکوس -->
+    <div class="count-card rv in" id="heroCountCard">
+      <div class="count-title" id="heroContestTitle">در حال بارگذاری…</div>
+      <div class="count-meta" id="heroContestMeta">—</div>
+
+      <div class="odo" id="heroCountOdo"></div>
+
+      <div class="count-tape"><i></i></div>
+      <div class="count-foot"><span id="heroCountFoot">—</span><span>مهلت ارسال</span></div>
+
+      <a class="btn btn-lime" href="contests.html">رفتن به صفحهٔ مسابقه</a>
+    </div>
+  </div>
+</section>
+
+<!-- ===== ۰۱ چرا اینجا ===== -->
+<section class="section alt">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="left">
+        <span class="sec-no"><i>۰۱</i> چرا اتم کد؟</span>
+        <h2 class="h2">سه قدم تا بالای جدول</h2>
+      </div>
+      <a class="btn btn-sm" href="about.html">دربارهٔ انجمن</a>
+    </div>
+
+    <div class="grid-3">
+      <div class="card rv">
+        <div class="card-no">STEP / 01</div>
+        <div class="card-icon">✍️</div>
+        <h3 class="h3">ثبت‌نام کن</h3>
+        <p>نام، مدرسه و پایه‌ات را یک بار ثبت کن؛ برای ارسال هر پاسخ لازم نیست دوباره وارد کنی.</p>
+      </div>
+      <div class="card rv d1">
+        <div class="card-no">STEP / 02</div>
+        <div class="card-icon">🧪</div>
+        <h3 class="h3">کدت را بفرست</h3>
+        <p>کد را مستقیم داخل باکس مخصوص بچسان — نه آپلود فایل، نه دردسر. توضیح کوتاه هم اختیاری است.</p>
+      </div>
+      <div class="card rv d2">
+        <div class="card-no">STEP / 03</div>
+        <div class="card-icon">🎯</div>
+        <h3 class="h3">نمره و نظر بگیر</h3>
+        <p>مدیر نمرهٔ ۰ تا ۱۰۰ و نظرش را کنار نامت ثبت می‌کند؛ در «پاسخ‌های من» می‌بینیش.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== ۰۲ رتبه‌بندی ===== -->
+<section class="section">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="left">
+        <span class="sec-no"><i>۰۲</i> جدول کلی</span>
+        <h2 class="h2">بزرگ‌ترهای جدول</h2>
+      </div>
+      <a class="btn btn-sm" href="ranking.html">دیدن جدول کامل ←</a>
+    </div>
+
+    <div class="podium" id="homePodium">
+      <p class="muted" style="grid-column:1/-1;text-align:center;padding:26px 0">در حال بارگذاری جدول…</p>
+    </div>
+
+    <div class="table-box rv">
+      <table class="board">
+        <thead>
+          <tr><th>رتبه</th><th>نام و نام خانوادگی</th><th class="col-hide">مدرسه</th><th class="col-hide">تعداد نمره</th><th>امتیاز کل</th></tr>
+        </thead>
+        <tbody id="homeBoardBody"><tr><td colspan="5" style="text-align:center;padding:26px">در حال بارگذاری…</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ===== ۰۳ مسابقات ===== -->
+<section class="section alt">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="left">
+        <span class="sec-no"><i>۰۳</i> مسابقات</span>
+        <h2 class="h2">مسابقات در حال برگزاری</h2>
+      </div>
+      <a class="btn btn-sm" href="contests.html">همهٔ مسابقات ←</a>
+    </div>
+    <p class="muted" id="contestCount" style="margin:-20px 0 24px">در حال آماده‌سازی...</p>
+    <div class="grid-3" id="contestsGrid">
+      <div class="skeleton"></div>
+      <div class="skeleton"></div>
+      <div class="skeleton"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== ۰۴ اعلامیه‌ها ===== -->
+<section class="section" id="announcementsSection" hidden>
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="left">
+        <span class="sec-no"><i>۰۴</i> اعلامیه‌ها</span>
+        <h2 class="h2">تازه‌ترین خبرها</h2>
+      </div>
+      <span class="muted" id="announcementsCount">آخرین خبر‌ها و اطلاعیه‌ها</span>
+    </div>
+    <div class="announcements-list" id="announcementsList"></div>
+  </div>
+</section>
+
+<!-- ===== ۰۵ آموزش‌ها ===== -->
+<section class="section alt">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="left">
+        <span class="sec-no"><i>۰۵</i> آموزش‌ها</span>
+        <h2 class="h2">از صفر تا اولین مسابقه</h2>
+      </div>
+      <a class="btn btn-sm" href="tutorials.html">همهٔ آموزش‌ها</a>
+    </div>
+
+    <div class="grid-3">
+      <a class="card tut-card rv" href="tutorials.html">
+        <div class="tut-cover c1">&lt;/&gt;</div>
+        <div class="tut-body">
+          <div class="tut-tags"><span class="tag tag-ink">فرانت‌اند</span><span class="tag">مبتدی</span></div>
+          <h3 class="h3">HTML و CSS از صفر</h3>
+          <p>ساخت اولین صفحهٔ وبت در ۵ جلسه؛ از تگ‌ها تا چیدمان ریسپانسیو.</p>
+          <div class="tut-foot"><span>۵ جلسه</span><span>۲ ساعت</span></div>
+        </div>
+      </a>
+      <a class="card tut-card rv d1" href="tutorials.html">
+        <div class="tut-cover c2">{ }</div>
+        <div class="tut-body">
+          <div class="tut-tags"><span class="tag tag-ink">جاوااسکریپت</span><span class="tag">متوسط</span></div>
+          <h3 class="h3">جاوااسکریپت عملی</h3>
+          <p>متغیرها، توابع و DOM؛ مینی‌پروژه‌های واقعی با هر جلسه.</p>
+          <div class="tut-foot"><span>۷ جلسه</span><span>۳ ساعت</span></div>
+        </div>
+      </a>
+      <a class="card tut-card rv d2" href="tutorials.html">
+        <div class="tut-cover c3">λ</div>
+        <div class="tut-body">
+          <div class="tut-tags"><span class="tag tag-ink">پایتون</span><span class="tag">مبتدی</span></div>
+          <h3 class="h3">پایتون برای مسابقه</h3>
+          <p>حل مسئله، الگوریتم‌های پایه و ترفندهای شرکت در مسابقات.</p>
+          <div class="tut-foot"><span>۶ جلسه</span><span>۲.۵ ساعت</span></div>
+        </div>
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- ===== CTA ===== -->
+<section class="section">
+  <div class="wrap">
+    <div class="cta rv">
+      <h2 class="h2">آماده‌ای اولین نمره‌ات را بگیری؟</h2>
+      <p>ثبت‌نام رایگان است؛ فقط یک دقیقه طول می‌کشد. بعد از آن می‌توانی پاسخ بفرستی، نمره بگیری و نامت را بالای جدول ببینی.</p>
+      <div class="cta-actions">
+        <a class="btn btn-lime" href="contests.html">شرکت در مسابقه</a>
+        <a class="btn" href="contact.html">سوالی داری؟ بپرس</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== فوتر ===== -->
+<footer class="footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div>
+        <a class="brand" href="index.html" style="margin-bottom:14px">
+          <span class="brand-mark">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#f2f6fa" stroke-width="2.2">
+              <circle cx="12" cy="12" r="2.6" fill="#00c9d8" stroke="none"/>
+              <ellipse cx="12" cy="12" rx="10" ry="4.6"/>
+              <ellipse cx="12" cy="12" rx="10" ry="4.6" transform="rotate(60 12 12)"/>
+              <ellipse cx="12" cy="12" rx="10" ry="4.6" transform="rotate(120 12 12)"/>
+            </svg>
           </span>
-          <span class="htc-btn">مشاهدهٔ آموزش‌ها ‹</span>
+          <span class="brand-txt"><b>اتم کد</b><span>انجمن برنامه‌نویسی انرژی اتمی</span></span>
         </a>
-      </section>
-
-      <!-- داشبورد شناور: آمار زنده و اعلامیه‌های فعال -->
-      <section class="floating-board" id="floatingBoard" aria-label="داشبورد مسابقات">
-        <div class="board-stats">
-          <div class="stat-tile">
-            <span class="stat-icon">🎯</span>
-            <div class="stat-body">
-              <strong id="statActiveContests">۰</strong>
-              <span>مسابقهٔ فعال</span>
-            </div>
-          </div>
-          <div class="stat-tile stat-tile-highlight">
-            <span class="stat-icon">👥</span>
-            <div class="stat-body">
-              <strong id="statParticipants">۰</strong>
-              <span>شرکت‌کننده</span>
-            </div>
-          </div>
-          <div class="stat-tile">
-            <span class="stat-icon">🧑‍💻</span>
-            <div class="stat-body">
-              <strong id="statRegisteredUsers">۰</strong>
-              <span>کاربر ثبت‌نامی</span>
-            </div>
-          </div>
-          <div class="stat-tile">
-            <span class="stat-icon">🏆</span>
-            <div class="stat-body">
-              <strong id="statWeek">—</strong>
-              <span>هفتهٔ رتبه‌بندی</span>
-            </div>
-          </div>
-          <div class="stat-tile">
-            <span class="stat-icon">📢</span>
-            <div class="stat-body">
-              <strong id="statActiveAnnouncements">۰</strong>
-              <span>اعلامیهٔ فعال</span>
-            </div>
-          </div>
+        <p class="small muted" style="max-width:34ch">سایت مسابقات و یادگیری برنامه‌نویسی انجمن برنامه‌نویسی انرژی اتمی بندرعباس.</p>
+      </div>
+      <div>
+        <h4>صفحه‌ها</h4>
+        <ul>
+          <li><a href="contests.html">مسابقات</a></li>
+          <li><a href="ranking.html">رتبه‌بندی</a></li>
+          <li><a href="tutorials.html">آموزش‌ها</a></li>
+          <li><a href="admin.html">پنل مدیریت</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>انجمن</h4>
+        <ul>
+          <li><a href="about.html">دربارهٔ ما</a></li>
+          <li><a href="contact.html">ارتباط با ما</a></li>
+          <li><a href="about.html">اعضا</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>از دفتر انجمن</h4>
+        <div class="footer-quote">
+          هر خط کد، یک قدم رو به جلو است.
+          <b>— انجمن اتم کد</b>
         </div>
-
-        <section class="board-announcements" id="announcementsSection" hidden>
-          <div class="board-announcements-head">
-            <h3>📢 اعلامیه‌های فعال</h3>
-            <span id="announcementsCount">آخرین خبر‌ها و اطلاعیه‌ها</span>
-          </div>
-          <div class="announcements-list" id="announcementsList"></div>
-        </section>
-      </section>
-
-      <!-- رتبه‌بندی کلی: جمع امتیاز پاسخ‌های نمره‌گرفته (بدون ریست) -->
-      <section class="overall-section" id="overallRankingSection">
-        <div class="section-heading">
-          <h2>🏆 جدول رتبه‌بندی کلی</h2>
-          <p>جمع امتیاز پاسخ‌های نمره‌گرفته — هرگز ریست نمی‌شود</p>
-        </div>
-        <div class="overall-ranking-board" id="overallRankingBoard">
-          <div class="skeleton"></div>
-        </div>
-      </section>
-
-      <section id="publicSection">
-        <div class="section-heading">
-          <h2>مسابقات در حال برگزاری</h2>
-          <p id="contestCount">در حال آمادهسازی...</p>
-        </div>
-        <div class="contests-grid" id="contestsGrid">
-          <div class="skeleton"></div>
-          <div class="skeleton"></div>
-        </div>
-      </section>
-
-      <!-- رتبه‌بندی هفتگی: بعد از مسابقات فعال -->
-      <section class="ranking-section" id="rankingSection" hidden>
-        <div class="section-heading">
-          <h2>🏆 رتبهبندی هفتگی</h2>
-          <div class="ranking-meta">
-            <p id="rankingWeekLabel">—</p>
-            <p class="ranking-contest-label" id="rankingContestLabel" hidden></p>
-          </div>
-        </div>
-        <div class="ranking-board" id="rankingBoard"></div>
-      </section>
-
-
-      <!-- دربارهٔ انجمن -->
-      <section class="about-section" id="aboutSection">
-        <div class="section-heading">
-          <h2>ℹ️ دربارهٔ انجمن</h2>
-          <p>درباره انجمن برنامه‌نویسی انرژی اتمی بندرعباس</p>
-        </div>
-        <div class="about-card">
-          <div class="about-main">
-            <p class="about-lead">به دنیای خلاقیت، فناوری و کدنویسی خوش آمدید! 🚀</p>
-            <p>
-              انجمن برنامه‌نویسی انرژی اتمی بندرعباس، مجموعه‌ای دانش‌آموزی با هدف
-              گسترش فرهنگ برنامه‌نویسی، تقویت مهارت‌های فنی و پرورش استعدادهای
-              علاقه‌مند به فناوری است.
-            </p>
-            <p>
-              ما باور داریم که برنامه‌نویسی فقط نوشتن چند خط کد نیست؛ بلکه راهی برای
-              تبدیل ایده‌ها به واقعیت و ساختن آینده‌ای هوشمندتر است.
-            </p>
-
-            <h3 class="about-subtitle">💻 زمینه‌های فعالیت انجمن</h3>
-            <ul class="about-list">
-              <li>آموزش زبان‌های برنامه‌نویسی مانند Python، HTML، CSS و JavaScript</li>
-              <li>طراحی و توسعه وب‌سایت</li>
-              <li>برگزاری مسابقات برنامه‌نویسی و چالش‌های کدنویسی</li>
-              <li>آموزش الگوریتم و تقویت تفکر منطقی</li>
-              <li>آشنایی با هوش مصنوعی و فناوری‌های نوین</li>
-              <li>اجرای پروژه‌های عملی و گروهی</li>
-              <li>شناسایی و حمایت از استعدادهای برنامه‌نویسی</li>
-            </ul>
-
-            <div class="about-goal">
-              <span>🎯</span>
-              <div>
-                <h3>هدف ما</h3>
-                <p>
-                  ساختن نسلی خلاق، توانمند و آینده‌ساز که به‌جای استفادهٔ صرف از
-                  فناوری، توانایی ساختن و توسعهٔ آن را داشته باشد.
-                </p>
-              </div>
-            </div>
-
-            <p class="about-slogan">اینجا ایده‌ها به کد تبدیل می‌شوند و آیندها آینده را می‌سازند!</p>
-          </div>
-
-          <aside class="about-side">
-            <div class="about-panel">
-              <h3>👨‍🏫 معلم راهنما</h3>
-              <p>
-                با سپاس و قدردانی از آقای آرمان‌پور، معلم راهنمای انجمن، که با
-                راهنمایی‌ها و حمایت‌های ارزشمند خود مسیر یادگیری و پیشرفت را برای
-                اعضای انجمن هموار می‌کنند.
-              </p>
-              <p>
-                همچنین از آقای دهقانیان، مدیر محترم مدرسه انرژی اتمی بندرعباس، و مخصوصا استاد حاجبی، دبیر پژوهش به پاس
-                حمایت و فراهم‌کردن فرصت فعالیت‌های علمی و آموزشی برای دانش‌آموزان
-                صمیمانه تشکر می‌کنیم.
-              </p>
-            </div>
-
-            <div class="about-panel">
-              <h3>👥 اعضای اصلی انجمن</h3>
-              <ul class="about-members">
-                <li><span>س</span> سعید اعرابیان</li>
-                <li><span>ب</span> بهراد طالبی</li>
-                <li><span>ا</span> امیرحسین جلیلیان</li>
-              </ul>
-            </div>
-
-            <div class="about-panel about-contact">
-              <h3>🌐 راه‌های ارتباطی</h3>
-              <p>آیدی انجمن: <a href="https://ble.ir/codeatomi" target="_blank" rel="noopener">@codeatomi</a></p>
-              <p>
-                کانال انجمن در پیام‌رسان بله:
-                <a href="https://ble.ir/codeatomi" target="_blank" rel="noopener">مشاهدهٔ کانال انجمن</a>
-              </p>
-            </div>
-          </aside>
-        </div>
-      </section>
-
-      <!-- راهنمای شرکت در مسابقات -->
-      <section class="guide-section" id="guideSection">
-        <div class="section-heading">
-          <h2>📚 راهنمای شرکت در مسابقات</h2>
-          <p>از ساخت حساب تا ارسال پاسخ، در چهار قدم ساده</p>
-        </div>
-        <div class="guide-grid">
-          <article class="guide-card">
-            <span class="guide-step">۱</span>
-            <h3>حساب کاربری بساز</h3>
-            <p>روی «👤 ثبت‌نام / حساب کاربری» در هدر بزن و اسم و فامیل، نام مدرسه و پایه‌ات را ثبت کن؛ بدون ثبت‌نام امکان ارسال پاسخ وجود ندارد.</p>
-          </article>
-          <article class="guide-card">
-            <span class="guide-step">۲</span>
-            <h3>مسابقه را انتخاب و بخوان</h3>
-            <p>از بخش «مسابقات فعال» موضوع، سطح دشواری و مهلت ارسال را بررسی کن؛ با دکمهٔ «مطالعهٔ کامل توضیحات» متن مسابقه را بخوان و فایل‌های ضمیمه را دانلود کن.</p>
-          </article>
-          <article class="guide-card">
-            <span class="guide-step">۳</span>
-            <h3>پاسخ را آماده کن</h3>
-            <p>کد پاسخ خودت را در باکس مخصوص بچسان (نیازی به آپلود فایل نیست) یا توضیح کوتاه بنویس؛ نام، مدرسه و پایه را لازم نیست دوباره وارد کنی، خودکار از حساب ثبت‌نام‌شده‌ات گرفته می‌شود.</p>
-          </article>
-          <article class="guide-card">
-            <span class="guide-step">۴</span>
-            <h3>ارسال کن و پیگیری کن</h3>
-            <p>دکمهٔ «ارسال نهایی» را بزن و وضعیت بررسی پاسخ را از «📋 پاسخ‌های من» در منوی داشبورد ببین.</p>
-          </article>
-        </div>
-        <div class="guide-note">
-          <span>💡</span>
-          <p>برای هر مسابقه فقط یک پاسخ پذیرفته می‌شود؛ اگر می‌خواهی پاسخ را اصلاح کنی، ابتدا پاسخ قبلی را از «پاسخ‌های من» حذف کن و دوباره بفرست. استفاده از هوش مصنوعی در پاسخ‌ها باید در پنل مدیریت علامت‌گذاری شود.</p>
-        </div>
-      </section>
-
-      <section class="admin-section" id="adminSection" hidden>
-        <div class="admin-topbar">
-          <div>
-            <span class="admin-chip">دسترسی خصوصی</span>
-            <h2>پنل مدیریت مسابقات</h2>
-          </div>
-          <button type="button" class="btn btn-danger-ghost btn-small" id="adminLogoutBtn">خروج از پنل</button>
-        </div>
-
-        <div class="admin-tabs" role="tablist">
-          <button type="button" class="active" data-tab="create">＋ مسابقه جدید</button>
-          <button type="button" data-tab="users">👥 کاربران <span class="badge-count" id="userCountBadge">۰</span></button>
-          <button type="button" data-tab="list">مسابقات من</button>
-          <button type="button" data-tab="submissions">پاسخها <span class="badge-count" id="submissionBadge">0</span></button>
-          <button type="button" data-tab="ranking">🏆 رتبهبندی هفتگی</button>
-          <button type="button" data-tab="announcements">📢 اعلامیه‌ها</button>
-          <button type="button" data-tab="tutorials">📚 آموزش‌ها</button>
-        </div>
-
-        <div class="tab-panel" id="tab-users" hidden>
-          <div class="form-card">
-            <div class="admin-item-head"><div><h3>👥 کاربران ثبت‌نام‌شده</h3><p class="muted">اطلاعات ثبت‌نام کاربران سایت</p></div><strong class="users-total" id="usersTotal">۰ نفر</strong></div>
-            <div id="adminUsersList"><p class="muted">برای مشاهده، این بخش را باز کنید.</p></div>
-          </div>
-        </div>
-
-        <div class="tab-panel" id="tab-create">
-          <form id="contestForm" class="form-card" autocomplete="off">
-            <div class="form-grid">
-              <div class="field">
-                <label for="contestTitle">عنوان مسابقه *</label>
-                <input type="text" id="contestTitle" maxlength="120" placeholder="مثال: ساخت چت بات پایتون" required />
-              </div>
-              <div class="field">
-                <label for="contestDifficulty">سطح دشواری</label>
-                <select id="contestDifficulty">
-                  <option value="آسان">🟢 آسان</option>
-                  <option value="متوسط" selected>🟡 متوسط</option>
-                  <option value="سخت">🔴 سخت</option>
-                </select>
-              </div>
-              <div class="field">
-                <label for="contestTags">برچسبها (با کاما جدا کنید)</label>
-                <input type="text" id="contestTags" placeholder="python, api, چت بات" />
-              </div>
-              <div class="field">
-                <label for="contestDeadlinePreset">مهلت ارسال</label>
-                <select id="contestDeadlinePreset" data-deadline-preset>
-                  <option value="">بدون مهلت</option>
-                  <option value="1">۱ روز دیگر</option>
-                  <option value="3">۳ روز دیگر</option>
-                  <option value="7">۱ هفته دیگر</option>
-                  <option value="14">۲ هفته دیگر</option>
-                  <option value="30">۱ ماه دیگر</option>
-                  <option value="60">۲ ماه دیگر</option>
-                  <option value="90">۳ ماه دیگر</option>
-                  <option value="custom">انتخاب تاریخ دلخواه…</option>
-                </select>
-                <div class="deadline-custom" hidden>
-                  <div class="jalali-date" data-jalali data-iso="">
-                    <div class="jalali-cell">
-                      <label>روز</label>
-                      <select data-jalali-day></select>
-                    </div>
-                    <div class="jalali-cell">
-                      <label>ماه</label>
-                      <select data-jalali-month></select>
-                    </div>
-                    <div class="jalali-cell">
-                      <label>سال</label>
-                      <select data-jalali-year></select>
-                    </div>
-                  </div>
-                  <small>تاریخ را به شمسی انتخاب کنید؛ خودکار به میلادی تبدیل و ذخیره می‌شود.</small>
-                </div>
-              </div>
-              <div class="field full">
-                <label for="contestDescription">توضیحات مسابقه (متن)</label>
-                <textarea id="contestDescription" rows="7" placeholder="شرح کامل مسابقه، شرایط و نحوه ارسال پاسخ..."></textarea>
-                <small>برای خوانایی بهتر، هر بخش را در یک خط جدا بنویس و بین بخش‌ها یک خط خالی بگذار. کاربران می‌توانند متن را در پنجرهٔ مطالعهٔ کامل، بزرگ‌تر و راحت‌تر بخوانند.</small>
-              </div>
-              <div class="field full">
-                <label for="contestCode">💻 کد مسابقه (اختیاری)</label>
-                <textarea id="contestCode" class="code-input" rows="10" dir="ltr" spellcheck="false" autocomplete="off" placeholder="def is_prime(n):
-    for i in range(2, n):
-        ...
-"></textarea>
-                <small>کد را همان‌طور که هست وارد کن؛ فاصله‌ها، تب‌ها و خط‌های خالی حفظ می‌شوند و برای شرکت‌کنندگان به‌صورت بلوک کد (فونت مونواسپیس، چپ‌به‌راست) نمایش داده می‌شود.</small>
-              </div>
-              <div class="field full">
-                <label for="contestFiles">فایلهای ضمیمه مسابقه (حداکثر ۵ فایل، هر کدام تا ۱۰ مگابایت)</label>
-                <input type="file" id="contestFiles" multiple />
-              </div>
-              <div class="field full checkbox-field">
-                <input type="checkbox" id="contestActive" checked />
-                <label for="contestActive">مسابقه بلافاصله در صفحه اول نمایش داده شود</label>
-              </div>
-            </div>
-            <div class="form-actions">
-              <button type="submit" class="btn btn-primary">انتشار مسابقه</button>
-              <button type="reset" class="btn btn-ghost">پاک کردن فرم</button>
-            </div>
-          </form>
-        </div>
-
-        <div class="tab-panel" id="tab-list" hidden>
-          <div id="adminContestsList"></div>
-        </div>
-
-        <div class="tab-panel" id="tab-submissions" hidden>
-          <div id="adminSubmissionsList"></div>
-        </div>
-
-        <div class="tab-panel" id="tab-ranking" hidden>
-          <form id="rankingForm" class="form-card" autocomplete="off">
-            <div class="form-grid">
-              <div class="field full">
-                <label>هفتهٔ رتبه‌بندی</label>
-                <div class="week-picker">
-                  <button type="button" class="btn btn-ghost btn-small" data-action="rank-week-prev">هفتهٔ قبل</button>
-                  <span class="week-picker-label" id="rankingWeekLabelAdmin">—</span>
-                  <button type="button" class="btn btn-ghost btn-small" data-action="rank-week-next">هفتهٔ بعد</button>
-                  <button type="button" class="btn btn-ghost btn-small" data-action="rank-week-current">هفتهٔ جاری</button>
-                </div>
-                <input type="hidden" id="rankingWeek" />
-                <small>هفته خودکار از شنبه حساب می‌شود؛ نیازی به وارد کردن تاریخ نیست. رتبه‌بندی هر هفته آرشیو می‌شود و سایت همیشه آخرین هفتهٔ ثبت‌شده را نشان می‌دهد.</small>
-              </div>
-
-              <div class="field full">
-                <label for="rankingContest">🏁 این رتبه‌بندی مربوط به کدام مسابقه است؟ (اختیاری)</label>
-                <select id="rankingContest">
-                  <option value="">— بدون مسابقه —</option>
-                </select>
-                <small>اگر مسابقه را انتخاب کنی، نامش بالای جدول رتبه‌بندی برای همه نمایش داده می‌شود.</small>
-              </div>
-
-              <div class="field">
-                <label for="rank1Name">🥇 مقام اول</label>
-                <input type="text" id="rank1Name" maxlength="60" placeholder="نام و نام خانوادگی" />
-              </div>
-              <div class="field">
-                <label for="rank1Note">توضیح مقام اول (اختیاری)</label>
-                <input type="text" id="rank1Note" maxlength="120" placeholder="مثلاً ۱۰۰ امتیاز" />
-              </div>
-
-              <div class="field">
-                <label for="rank2Name">🥈 مقام دوم</label>
-                <input type="text" id="rank2Name" maxlength="60" placeholder="نام و نام خانوادگی" />
-              </div>
-              <div class="field">
-                <label for="rank2Note">توضیح مقام دوم (اختیاری)</label>
-                <input type="text" id="rank2Note" maxlength="120" placeholder="مثلاً ۹۰ امتیاز" />
-              </div>
-
-              <div class="field">
-                <label for="rank3Name">🥉 مقام سوم</label>
-                <input type="text" id="rank3Name" maxlength="60" placeholder="نام و نام خانوادگی" />
-              </div>
-              <div class="field">
-                <label for="rank3Note">توضیح مقام سوم (اختیاری)</label>
-                <input type="text" id="rank3Note" maxlength="120" placeholder="مثلاً ۸۰ امتیاز" />
-              </div>
-            </div>
-            <div class="form-actions">
-              <button type="submit" class="btn btn-primary">ذخیره و انتشار رتبهبندی</button>
-              <button type="button" class="btn btn-danger-ghost" data-action="clear-ranking">حذف رتبهبندی این هفته</button>
-            </div>
-          </form>
-          <div class="ranking-admin-preview" id="rankingAdminPreview"></div>
-        </div>
-
-                <div class="tab-panel" id="tab-announcements" hidden>
-          <form id="announcementForm" class="form-card" autocomplete="off">
-            <input type="hidden" id="announcementId" />
-            <div class="form-grid">
-              <div class="field full">
-                <label for="announcementTitle">عنوان اعلامیه (اختیاری)</label>
-                <input type="text" id="announcementTitle" maxlength="120" placeholder="مثلاً: مهلت مسابقه تمدید شد" />
-              </div>
-              <div class="field full">
-                <label for="announcementBody">متن اعلامیه *</label>
-                <textarea id="announcementBody" rows="4" maxlength="5000" placeholder="متن اعلامیه را بنویسید..." required></textarea>
-              </div>
-              <div class="field full checkbox-field">
-                <input type="checkbox" id="announcementActive" checked />
-                <label for="announcementActive">اعلامیه فعال (برای همه نمایش داده شود)</label>
-              </div>
-            </div>
-            <div class="form-actions">
-              <button type="submit" class="btn btn-primary" id="announcementSubmitBtn">انتشار اعلامیه</button>
-              <button type="button" class="btn btn-ghost" id="announcementCancelEditBtn" hidden>انصراف از ویرایش</button>
-            </div>
-            <p class="form-message" id="announcementFormMessage" aria-live="polite"></p>
-          </form>
-          <div id="adminAnnouncementsList"></div>
-        </div>
-
-        <div class="tab-panel" id="tab-tutorials" hidden>
-          <form id="courseForm" class="form-card" autocomplete="off">
-            <input type="hidden" id="courseId" />
-            <div class="form-grid">
-              <div class="field">
-                <label for="courseTitle">عنوان دوره *</label>
-                <input type="text" id="courseTitle" maxlength="160" placeholder="مثال: آموزش طراحی سایت فرانت‌اند" required />
-              </div>
-              <div class="field">
-                <label for="courseCategory">دسته‌بندی</label>
-                <select id="courseCategory">
-                  <option value="frontend">طراحی سایت فرانت‌اند</option>
-                  <option value="python">برنامه‌نویسی پایتون</option>
-                  <option value="general">دورهٔ عمومی</option>
-                </select>
-              </div>
-              <div class="field">
-                <label for="courseEmoji">ایموجی پوستر</label>
-                <input type="text" id="courseEmoji" maxlength="8" placeholder="💻" />
-                <small>اگر عکس کاور ندهید، همین اموجی روی پوستر متحرک می‌نشیند.</small>
-              </div>
-              <div class="field">
-                <label for="courseImage">آدرس عکس کاور (اختیاری)</label>
-                <input type="text" id="courseImage" maxlength="500" placeholder="https://example.com/cover.jpg" />
-              </div>
-              <div class="field full">
-                <label for="courseDescription">توضیحات دوره</label>
-                <textarea id="courseDescription" rows="3" maxlength="3000" placeholder="در چند خط بگو این دوره چه چیزی یاد می‌دهد..."></textarea>
-              </div>
-              <div class="field full checkbox-field">
-                <input type="checkbox" id="courseActive" checked />
-                <label for="courseActive">دوره فعال باشد و برای همه نمایش داده شود</label>
-              </div>
-            </div>
-            <div class="form-actions">
-              <button type="submit" class="btn btn-primary" id="courseSubmitBtn">انتشار دوره</button>
-              <button type="button" class="btn btn-ghost" id="courseCancelEditBtn" hidden>انصراف از ویرایش</button>
-            </div>
-            <p class="form-message" id="courseFormMessage" aria-live="polite"></p>
-          </form>
-          <div id="adminCoursesList"></div>
-        </div>
-      </section>
-
-      <footer class="site-footer">
-        <span>⚛️ مدرسه انرژی اتمی — مسابقات کدنویسی</span>
-        <span class="footer-credit" aria-label="ساخته شده با عشق توسط بهراد طالبی">
-          <span class="credit-heart" aria-hidden="true">❤️</span>
-          <span class="credit-text">ساخته شده با عشق توسط <strong>بهراد طالبی</strong></span>
-        </span>
-        <button type="button" class="admin-link" id="adminLoginBtn">🔐 ورود مدیر</button>
-      </footer>
+      </div>
     </div>
+    <div class="footer-bottom">
+      <span>© ۱۴۰۵ انجمن برنامه‌نویسی انرژی اتمی بندرعباس</span>
+      <span class="mono">ATOMIC CODE / V10</span>
+    </div>
+  </div>
+</footer>
 
     <!-- پنجره ثبت‌نام و حساب کاربری -->
     <div class="modal" id="accountModal" hidden>
@@ -571,23 +363,6 @@
           <button type="button" class="btn btn-danger-ghost" id="deleteAccountBtn">حذف حساب کاربری</button>
         </div>
       </div>
-    </div>
-
-    <!-- پنجره ورود مدیر -->
-    <div class="modal" id="loginModal" hidden>
-      <form class="modal-card" id="loginForm" autocomplete="off">
-        <h2>🔐 ورود به پنل مدیریت</h2>
-        <p>این بخش مخصوص مدیر است. کد ورود را وارد کنید.</p>
-        <div class="field">
-          <label for="loginPin">کد مدیریت</label>
-          <input type="password" id="loginPin" inputmode="numeric" placeholder="•••••" required />
-        </div>
-        <p class="form-message error" id="loginError"></p>
-        <div class="modal-actions">
-          <button type="submit" class="btn btn-primary">ورود</button>
-          <button type="button" class="btn btn-ghost" id="loginCancelBtn">انصراف</button>
-        </div>
-      </form>
     </div>
 
     <!-- پاسخهای خود شرکتکننده (بدون نیاز به ورود مدیر) -->
@@ -618,9 +393,10 @@
       </div>
     </div>
 
-    <div class="toast" id="toast" hidden></div>
 
-    <script src="./assets/config.js"></script>
-    <script src="./assets/app.js?v=9"></script>
-  </body>
+<div class="toast" id="toast" role="status"></div>
+<script src="./assets/config.js"></script>
+<script src="./assets/app.js?v=10"></script>
+<script src="./assets/ui.js?v=10"></script>
+</body>
 </html>

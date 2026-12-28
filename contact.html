@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>ارتباط با ما | اتم کد</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Vazirmatn:wght@400;500;700;900&display=swap" rel="stylesheet" />
+<link rel="preload" href="./assets/fonts/Vazir.ttf" as="font" type="font/ttf" crossorigin />
+<link rel="stylesheet" href="./assets/styles.css?v=10" />
+<link rel="stylesheet" href="./assets/design.css?v=10" />
+</head>
+<body>
+
+<div class="loader" id="loader" role="status" aria-label="در حال آماده‌سازی">
+  <div class="loader-panels"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <div class="loader-core">
+    <div class="loader-art">
+      <div class="ring"></div>
+      <div class="ring r2"></div>
+      <svg viewBox="0 0 120 120" aria-hidden="true">
+        <path class="p1" d="M60 14 L74 46 L108 50 L82 72 L90 106 L60 88 L30 106 L38 72 L12 50 L46 46 Z" />
+        <circle class="p2" cx="60" cy="60" r="16" />
+        <path class="p3" d="M60 30 Q78 60 60 90 Q42 60 60 30" />
+      </svg>
+    </div>
+    <div class="loader-num"><b>0</b><small>٪</small></div>
+    <div class="loader-label">در حال وصل کردن سیم‌ها…</div>
+    <div class="loader-bar"><i></i></div>
+  </div>
+</div>
+
+<div class="wipe" id="wipe" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+
+<header class="topbar">
+  <div class="wrap topbar-in">
+    <a class="brand" href="index.html">
+      <span class="brand-mark">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#f2f6fa" stroke-width="2.2" stroke-linecap="round">
+          <circle cx="12" cy="12" r="2.6" fill="#00c9d8" stroke="none"/>
+          <ellipse cx="12" cy="12" rx="10" ry="4.6"/>
+          <ellipse cx="12" cy="12" rx="10" ry="4.6" transform="rotate(60 12 12)"/>
+          <ellipse cx="12" cy="12" rx="10" ry="4.6" transform="rotate(120 12 12)"/>
+        </svg>
+      </span>
+      <span class="brand-txt"><b>اتم کد</b><span>انجمن برنامه‌نویسی انرژی اتمی</span></span>
+    </a>
+    <nav class="nav">
+      <a href="index.html">خانه</a>
+      <a href="contests.html">مسابقات</a>
+      <a href="ranking.html">رتبه‌بندی</a>
+      <a href="tutorials.html">آموزش‌ها</a>
+      <a href="about.html">دربارهٔ ما</a>
+      <a href="contact.html">ارتباط</a>
+    </nav>
+    <div class="topbar-cta">
+      <a class="btn btn-sm keep" href="index.html">📋 پاسخ‌های من</a>
+      <a class="btn btn-sm" href="index.html">ثبت‌نام</a>
+      <a class="btn btn-ink btn-sm" href="admin.html">پنل مدیریت</a>
+      <button class="burger" id="burger" aria-label="منو" aria-expanded="false"><i></i><i></i><i></i></button>
+    </div>
+  </div>
+</header>
+
+<nav class="mobile-menu" id="navDrawer">
+  <a href="index.html">خانه</a>
+  <a href="contests.html">مسابقات</a>
+  <a href="ranking.html">رتبه‌بندی</a>
+  <a href="tutorials.html">آموزش‌ها</a>
+  <a href="about.html">دربارهٔ ما</a>
+  <a href="contact.html">ارتباط با ما</a>
+  <a href="admin.html">پنل مدیریت</a>
+  <a href="index.html">👤 ثبت‌نام / حساب کاربری</a>
+  <a href="index.html">📋 پاسخ‌های من</a>
+</nav>
+
+<div class="wrap">
+  <div class="crumb"><a href="index.html">خانه</a> / <span>ارتباط با ما</span></div>
+</div>
+
+<section class="page-head">
+  <div class="wrap">
+    <h1 class="display">ارتباط با ما</h1>
+    <p class="lead" style="margin-top:14px">
+      سؤالی دربارهٔ مسابقه، ثبت‌نام یا آموزش‌ها داری؟ پیامت را بگذار؛ زود جواب می‌دهیم.
+    </p>
+  </div>
+</section>
+
+<section class="section" style="padding-top:0">
+  <div class="wrap">
+    <div class="grid-2" style="align-items:start">
+
+      <form class="card rv" data-fake="این فرم فعلاً پیامی ارسال نمی‌کند؛ برای ارتباط سریع از کانال بله @codeatomi استفاده کنید ✅">
+        <div class="sec-no" style="margin-bottom:16px"><i>✉</i> فرم پیام</div>
+        <div class="form-grid">
+          <div class="field">
+            <label>نام و نام خانوادگی <span>*</span></label>
+            <input type="text" required placeholder="مثلاً علی رضایی" />
+          </div>
+          <div class="field">
+            <label>ایمیل یا شمارهٔ تماس <span>*</span></label>
+            <input type="text" required placeholder="برای پاسخ لازم است" />
+          </div>
+          <div class="field full">
+            <label>موضوع</label>
+            <select>
+              <option>سؤال دربارهٔ مسابقه</option>
+              <option>مشکل ثبت‌نام</option>
+              <option>پیشنهاد آموزش جدید</option>
+              <option>گزارش مشکل سایت</option>
+              <option>سایر</option>
+            </select>
+          </div>
+          <div class="field full">
+            <label>پیام <span>*</span></label>
+            <textarea required placeholder="اینجا بنویس…"></textarea>
+          </div>
+          <div class="field full">
+            <button class="btn btn-primary btn-block" type="submit">ارسال پیام ←</button>
+            <small>برای ارسال پیام از کانال بلهٔ انجمن استفاده کنید؛ این فرم فعلاً ذخیره نمی‌شود.</small>
+          </div>
+        </div>
+      </form>
+
+      <div class="rv d1" style="display:flex; flex-direction:column; gap:18px">
+        <div class="info-tile">
+          <div>📍</div>
+          <div><b>دبیرستان انرژی اتمی</b><p>بندرعباس، محلهٔ انرژی اتمی — دفتر انجمن برنامه‌نویسی.</p></div>
+        </div>
+        <div class="info-tile">
+          <div>⏰</div>
+          <div><b>ساعت پاسخگویی</b><p>شنبه تا چهارشنبه، ساعت ۹ تا ۱۴ — در روزهای برگزاری مسابقه تا ۱۸.</p></div>
+        </div>
+        <div class="info-tile">
+          <div>💬</div>
+          <div><b>شبکه‌های اجتماعی</b><p>کانال انجمن در شاد و اینستاگرام مدرسه؛ آخرین اعلامیه‌ها آنجا منتشر می‌شود.</p></div>
+        </div>
+
+        <div class="card" style="background:var(--accent); border-color:var(--accent); box-shadow:6px 6px 0 #060b12">
+          <h3 class="h3" style="color:var(--on-accent)">سریع‌ترین راه؟</h3>
+          <p style="color:var(--on-accent); font-weight:700">برای سؤال‌های مسابقه، از داخل صفحهٔ «پاسخ‌های من» بپرس؛ جواب کنار پاسخت ثبت می‌شود.</p>
+          <a class="btn btn-ink btn-sm" href="contests.html" style="margin-top:14px">رفتن به مسابقات</a>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<footer class="footer">
+  <div class="wrap">
+    <div class="footer-bottom" style="border-top:0">
+      <span>© ۱۴۰۵ انجمن برنامه‌نویسی انرژی اتمی بندرعباس</span>
+      <span class="mono">CONTACT / SAY HI</span>
+    </div>
+  </div>
+</footer>
+
+<div class="toast" id="toast" role="status"></div>
+<script src="./assets/ui.js?v=10"></script>
+</body>
+</html>

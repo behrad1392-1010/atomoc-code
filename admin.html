@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>پنل مدیریت | اتم کد</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Vazirmatn:wght@400;500;700;900&display=swap" rel="stylesheet" />
+<link rel="preload" href="./assets/fonts/Vazir.ttf" as="font" type="font/ttf" crossorigin />
+<link rel="stylesheet" href="./assets/styles.css?v=10" />
+<link rel="stylesheet" href="./assets/design.css?v=10" />
+</head>
+<body class="admin">
+
+<div class="loader" id="loader" role="status" aria-label="در حال آماده‌سازی">
+  <div class="loader-panels"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <div class="loader-core">
+    <div class="loader-art">
+      <div class="ring"></div>
+      <div class="ring r2"></div>
+      <svg viewBox="0 0 120 120" aria-hidden="true">
+        <path class="p1" d="M60 14 L74 46 L108 50 L82 72 L90 106 L60 88 L30 106 L38 72 L12 50 L46 46 Z" />
+        <circle class="p2" cx="60" cy="60" r="16" />
+        <path class="p3" d="M60 30 Q78 60 60 90 Q42 60 60 30" />
+      </svg>
+    </div>
+    <div class="loader-num"><b>0</b><small>٪</small></div>
+    <div class="loader-label">در حال بالا آوردن پنل…</div>
+    <div class="loader-bar"><i></i></div>
+  </div>
+</div>
+
+<div class="wipe" id="wipe" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+
+<header class="topbar">
+  <div class="wrap topbar-in">
+    <a class="brand" href="index.html">
+      <span class="brand-mark">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#f2f6fa" stroke-width="2.2" stroke-linecap="round">
+          <circle cx="12" cy="12" r="2.6" fill="#00c9d8" stroke="none"/>
+          <ellipse cx="12" cy="12" rx="10" ry="4.6"/>
+          <ellipse cx="12" cy="12" rx="10" ry="4.6" transform="rotate(60 12 12)"/>
+          <ellipse cx="12" cy="12" rx="10" ry="4.6" transform="rotate(120 12 12)"/>
+        </svg>
+      </span>
+      <span class="brand-txt"><b>پنل مدیریت</b><span>اتم کد — اتاق فرمان</span></span>
+    </a>
+    <div class="topbar-cta" style="margin-inline-start:auto">
+      <button class="btn btn-sm keep" id="myAnswersNavBtn">📋 پاسخ‌های من</button>
+      <button class="btn btn-sm" id="accountBtn">ثبت‌نام</button>
+      <a class="btn btn-sm keep" href="index.html">← بازگشت به سایت</a>
+      <button class="burger" id="burger" aria-label="منو" aria-expanded="false"><i></i><i></i><i></i></button>
+    </div>
+  </div>
+</header>
+
+<div class="admin-shell">
+
+  <aside class="admin-side">
+    <span class="side-label">مدیریت</span>
+    <button type="button" class="on" data-tab="create">📊 مسابقه جدید</button>
+    <button type="button" data-tab="list">🎯 مسابقات من</button>
+    <button type="button" data-tab="submissions">📝 پاسخ‌ها</button>
+    <button type="button" data-tab="users">👥 کاربران</button>
+    <button type="button" data-tab="ranking">🏆 رتبه‌بندی هفتگی</button>
+    <button type="button" data-tab="announcements">📢 اعلامیه‌ها</button>
+    <button type="button" data-tab="tutorials">📚 آموزش‌ها</button>
+    <span class="side-label">عمومی</span>
+    <a href="index.html">🏠 سایت اصلی</a>
+    <a href="contests.html">صفحهٔ مسابقات</a>
+    <div class="side-foot">
+      اتم کد — پنل مدیریت<br />
+      دسترسی با کد مدیریت
+    </div>
+  </aside>  </aside>
+
+  <main class="admin-main">
+
+    <div class="card" id="adminGate">
+      <div class="card-no">RESTRICTED / ADMIN</div>
+      <h3 class="h3" style="margin-top:8px">🔐 ورود به پنل مدیریت</h3>
+      <p style="margin-top:10px; color:var(--ink-2)">این بخش مخصوص مدیر است؛ برای ساخت مسابقه، نمره‌گذاری پاسخ‌ها و مدیریت کاربران، کد مدیریت را وارد کنید.</p>
+      <div style="margin-top:16px"><button class="btn btn-primary" id="adminLoginBtn">ورود با کد مدیریت</button></div>
+    </div>
+
+      <section class="admin-section" id="adminSection" hidden>
+        <div class="admin-topbar">
+          <div>
+            <span class="admin-chip">دسترسی خصوصی</span>
+            <h2>پنل مدیریت مسابقات</h2>
+          </div>
+          <button type="button" class="btn btn-danger-ghost btn-small" id="adminLogoutBtn">خروج از پنل</button>
+        </div>
+
+        <div class="admin-tabs" role="tablist">
+          <button type="button" class="active" data-tab="create">＋ مسابقه جدید</button>
+          <button type="button" data-tab="users">👥 کاربران <span class="badge-count" id="userCountBadge">۰</span></button>
+          <button type="button" data-tab="list">مسابقات من</button>
+          <button type="button" data-tab="submissions">پاسخها <span class="badge-count" id="submissionBadge">0</span></button>
+          <button type="button" data-tab="ranking">🏆 رتبهبندی هفتگی</button>
+          <button type="button" data-tab="announcements">📢 اعلامیه‌ها</button>
+          <button type="button" data-tab="tutorials">📚 آموزش‌ها</button>
+        </div>
+
+        <div class="tab-panel" id="tab-users" hidden>
+          <div class="form-card">
+            <div class="admin-item-head"><div><h3>👥 کاربران ثبت‌نام‌شده</h3><p class="muted">اطلاعات ثبت‌نام کاربران سایت</p></div><strong class="users-total" id="usersTotal">۰ نفر</strong></div>
+            <div id="adminUsersList"><p class="muted">برای مشاهده، این بخش را باز کنید.</p></div>
+          </div>
+        </div>
+
+        <div class="tab-panel" id="tab-create">
+          <form id="contestForm" class="form-card" autocomplete="off">
+            <div class="form-grid">
+              <div class="field">
+                <label for="contestTitle">عنوان مسابقه *</label>
+                <input type="text" id="contestTitle" maxlength="120" placeholder="مثال: ساخت چت بات پایتون" required />
+              </div>
+              <div class="field">
+                <label for="contestDifficulty">سطح دشواری</label>
+                <select id="contestDifficulty">
+                  <option value="آسان">🟢 آسان</option>
+                  <option value="متوسط" selected>🟡 متوسط</option>
+                  <option value="سخت">🔴 سخت</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="contestTags">برچسبها (با کاما جدا کنید)</label>
+                <input type="text" id="contestTags" placeholder="python, api, چت بات" />
+              </div>
+              <div class="field">
+                <label for="contestDeadlinePreset">مهلت ارسال</label>
+                <select id="contestDeadlinePreset" data-deadline-preset>
+                  <option value="">بدون مهلت</option>
+                  <option value="1">۱ روز دیگر</option>
+                  <option value="3">۳ روز دیگر</option>
+                  <option value="7">۱ هفته دیگر</option>
+                  <option value="14">۲ هفته دیگر</option>
+                  <option value="30">۱ ماه دیگر</option>
+                  <option value="60">۲ ماه دیگر</option>
+                  <option value="90">۳ ماه دیگر</option>
+                  <option value="custom">انتخاب تاریخ دلخواه…</option>
+                </select>
+                <div class="deadline-custom" hidden>
+                  <div class="jalali-date" data-jalali data-iso="">
+                    <div class="jalali-cell">
+                      <label>روز</label>
+                      <select data-jalali-day></select>
+                    </div>
+                    <div class="jalali-cell">
+                      <label>ماه</label>
+                      <select data-jalali-month></select>
+                    </div>
+                    <div class="jalali-cell">
+                      <label>سال</label>
+                      <select data-jalali-year></select>
+                    </div>
+                  </div>
+                  <small>تاریخ را به شمسی انتخاب کنید؛ خودکار به میلادی تبدیل و ذخیره می‌شود.</small>
+                </div>
+              </div>
+              <div class="field full">
+                <label for="contestDescription">توضیحات مسابقه (متن)</label>
+                <textarea id="contestDescription" rows="7" placeholder="شرح کامل مسابقه، شرایط و نحوه ارسال پاسخ..."></textarea>
+                <small>برای خوانایی بهتر، هر بخش را در یک خط جدا بنویس و بین بخش‌ها یک خط خالی بگذار. کاربران می‌توانند متن را در پنجرهٔ مطالعهٔ کامل، بزرگ‌تر و راحت‌تر بخوانند.</small>
+              </div>
+              <div class="field full">
+                <label for="contestCode">💻 کد مسابقه (اختیاری)</label>
+                <textarea id="contestCode" class="code-input" rows="10" dir="ltr" spellcheck="false" autocomplete="off" placeholder="def is_prime(n):
+    for i in range(2, n):
+        ...
+"></textarea>
+                <small>کد را همان‌طور که هست وارد کن؛ فاصله‌ها، تب‌ها و خط‌های خالی حفظ می‌شوند و برای شرکت‌کنندگان به‌صورت بلوک کد (فونت مونواسپیس، چپ‌به‌راست) نمایش داده می‌شود.</small>
+              </div>
+              <div class="field full">
+                <label for="contestFiles">فایلهای ضمیمه مسابقه (حداکثر ۵ فایل، هر کدام تا ۱۰ مگابایت)</label>
+                <input type="file" id="contestFiles" multiple />
+              </div>
+              <div class="field full checkbox-field">
+                <input type="checkbox" id="contestActive" checked />
+                <label for="contestActive">مسابقه بلافاصله در صفحه اول نمایش داده شود</label>
+              </div>
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary">انتشار مسابقه</button>
+              <button type="reset" class="btn btn-ghost">پاک کردن فرم</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="tab-panel" id="tab-list" hidden>
+          <div id="adminContestsList"></div>
+        </div>
+
+        <div class="tab-panel" id="tab-submissions" hidden>
+          <div id="adminSubmissionsList"></div>
+        </div>
+
+        <div class="tab-panel" id="tab-ranking" hidden>
+          <form id="rankingForm" class="form-card" autocomplete="off">
+            <div class="form-grid">
+              <div class="field full">
+                <label>هفتهٔ رتبه‌بندی</label>
+                <div class="week-picker">
+                  <button type="button" class="btn btn-ghost btn-small" data-action="rank-week-prev">هفتهٔ قبل</button>
+                  <span class="week-picker-label" id="rankingWeekLabelAdmin">—</span>
+                  <button type="button" class="btn btn-ghost btn-small" data-action="rank-week-next">هفتهٔ بعد</button>
+                  <button type="button" class="btn btn-ghost btn-small" data-action="rank-week-current">هفتهٔ جاری</button>
+                </div>
+                <input type="hidden" id="rankingWeek" />
+                <small>هفته خودکار از شنبه حساب می‌شود؛ نیازی به وارد کردن تاریخ نیست. رتبه‌بندی هر هفته آرشیو می‌شود و سایت همیشه آخرین هفتهٔ ثبت‌شده را نشان می‌دهد.</small>
+              </div>
+
+              <div class="field full">
+                <label for="rankingContest">🏁 این رتبه‌بندی مربوط به کدام مسابقه است؟ (اختیاری)</label>
+                <select id="rankingContest">
+                  <option value="">— بدون مسابقه —</option>
+                </select>
+                <small>اگر مسابقه را انتخاب کنی، نامش بالای جدول رتبه‌بندی برای همه نمایش داده می‌شود.</small>
+              </div>
+
+              <div class="field">
+                <label for="rank1Name">🥇 مقام اول</label>
+                <input type="text" id="rank1Name" maxlength="60" placeholder="نام و نام خانوادگی" />
+              </div>
+              <div class="field">
+                <label for="rank1Note">توضیح مقام اول (اختیاری)</label>
+                <input type="text" id="rank1Note" maxlength="120" placeholder="مثلاً ۱۰۰ امتیاز" />
+              </div>
+
+              <div class="field">
+                <label for="rank2Name">🥈 مقام دوم</label>
+                <input type="text" id="rank2Name" maxlength="60" placeholder="نام و نام خانوادگی" />
+              </div>
+              <div class="field">
+                <label for="rank2Note">توضیح مقام دوم (اختیاری)</label>
+                <input type="text" id="rank2Note" maxlength="120" placeholder="مثلاً ۹۰ امتیاز" />
+              </div>
+
+              <div class="field">
+                <label for="rank3Name">🥉 مقام سوم</label>
+                <input type="text" id="rank3Name" maxlength="60" placeholder="نام و نام خانوادگی" />
+              </div>
+              <div class="field">
+                <label for="rank3Note">توضیح مقام سوم (اختیاری)</label>
+                <input type="text" id="rank3Note" maxlength="120" placeholder="مثلاً ۸۰ امتیاز" />
+              </div>
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary">ذخیره و انتشار رتبهبندی</button>
+              <button type="button" class="btn btn-danger-ghost" data-action="clear-ranking">حذف رتبهبندی این هفته</button>
+            </div>
+          </form>
+          <div class="ranking-admin-preview" id="rankingAdminPreview"></div>
+        </div>
+
+                <div class="tab-panel" id="tab-announcements" hidden>
+          <form id="announcementForm" class="form-card" autocomplete="off">
+            <input type="hidden" id="announcementId" />
+            <div class="form-grid">
+              <div class="field full">
+                <label for="announcementTitle">عنوان اعلامیه (اختیاری)</label>
+                <input type="text" id="announcementTitle" maxlength="120" placeholder="مثلاً: مهلت مسابقه تمدید شد" />
+              </div>
+              <div class="field full">
+                <label for="announcementBody">متن اعلامیه *</label>
+                <textarea id="announcementBody" rows="4" maxlength="5000" placeholder="متن اعلامیه را بنویسید..." required></textarea>
+              </div>
+              <div class="field full checkbox-field">
+                <input type="checkbox" id="announcementActive" checked />
+                <label for="announcementActive">اعلامیه فعال (برای همه نمایش داده شود)</label>
+              </div>
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary" id="announcementSubmitBtn">انتشار اعلامیه</button>
+              <button type="button" class="btn btn-ghost" id="announcementCancelEditBtn" hidden>انصراف از ویرایش</button>
+            </div>
+            <p class="form-message" id="announcementFormMessage" aria-live="polite"></p>
+          </form>
+          <div id="adminAnnouncementsList"></div>
+        </div>
+
+        <div class="tab-panel" id="tab-tutorials" hidden>
+          <form id="courseForm" class="form-card" autocomplete="off">
+            <input type="hidden" id="courseId" />
+            <div class="form-grid">
+              <div class="field">
+                <label for="courseTitle">عنوان دوره *</label>
+                <input type="text" id="courseTitle" maxlength="160" placeholder="مثال: آموزش طراحی سایت فرانت‌اند" required />
+              </div>
+              <div class="field">
+                <label for="courseCategory">دسته‌بندی</label>
+                <select id="courseCategory">
+                  <option value="frontend">طراحی سایت فرانت‌اند</option>
+                  <option value="python">برنامه‌نویسی پایتون</option>
+                  <option value="general">دورهٔ عمومی</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="courseEmoji">ایموجی پوستر</label>
+                <input type="text" id="courseEmoji" maxlength="8" placeholder="💻" />
+                <small>اگر عکس کاور ندهید، همین اموجی روی پوستر متحرک می‌نشیند.</small>
+              </div>
+              <div class="field">
+                <label for="courseImage">آدرس عکس کاور (اختیاری)</label>
+                <input type="text" id="courseImage" maxlength="500" placeholder="https://example.com/cover.jpg" />
+              </div>
+              <div class="field full">
+                <label for="courseDescription">توضیحات دوره</label>
+                <textarea id="courseDescription" rows="3" maxlength="3000" placeholder="در چند خط بگو این دوره چه چیزی یاد می‌دهد..."></textarea>
+              </div>
+              <div class="field full checkbox-field">
+                <input type="checkbox" id="courseActive" checked />
+                <label for="courseActive">دوره فعال باشد و برای همه نمایش داده شود</label>
+              </div>
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary" id="courseSubmitBtn">انتشار دوره</button>
+              <button type="button" class="btn btn-ghost" id="courseCancelEditBtn" hidden>انصراف از ویرایش</button>
+            </div>
+            <p class="form-message" id="courseFormMessage" aria-live="polite"></p>
+          </form>
+          <div id="adminCoursesList"></div>
+        </div>
+      </section>
+
+  </main>  </main>
+</div>
+
+<footer class="footer">
+  <div class="wrap">
+    <div class="footer-bottom" style="border-top:0">
+      <span>© ۱۴۰۵ انجمن برنامه‌نویسی انرژی اتمی بندرعباس</span>
+      <span class="mono">ADMIN / COMMAND DECK</span>
+    </div>
+  </div>
+</footer>
+
+    <!-- پنجره ثبت‌نام و حساب کاربری -->
+    <div class="modal" id="accountModal" hidden>
+      <div class="modal-card account-modal-card">
+        <button type="button" class="modal-close" id="accountCloseBtn" aria-label="بستن">×</button>
+        <div id="registerView">
+          <h2>👤 ساخت حساب کاربری</h2>
+          <p>با ثبت‌نام، اطلاعاتت برای شرکت در مسابقه‌ها ذخیره می‌شود.</p>
+          <form id="registerForm" class="account-form" autocomplete="on">
+            <div class="field"><label for="regFullName">اسم و فامیل *</label><input id="regFullName" maxlength="100" required placeholder="نام و نام خانوادگی" /></div>
+            <div class="field"><label for="regSchool">مدرسه *</label><input id="regSchool" maxlength="120" required placeholder="نام مدرسه" /></div>
+            <div class="field"><label for="regGrade">پایه *</label><select id="regGrade" required><option value="">انتخاب پایه</option><option>هفتم</option><option>هشتم</option><option>نهم</option><option>دهم</option><option>یازدهم</option><option>دوازدهم</option><option>سایر</option></select></div>
+            <div class="field"><label for="regMobile">شماره موبایل</label><input id="regMobile" type="tel" inputmode="tel" maxlength="20" placeholder="اختیاری" /><small>شماره موبایل را برای این می‌خواهیم که اگر برنده مسابقه شدید بتوانیم با شما ارتباط بگیریم؛ وارد کردن آن ضروری نیست.</small></div>
+            <div class="field"><label for="regPassword">رمز عبور *</label><input id="regPassword" type="password" minlength="8" required autocomplete="new-password" placeholder="حداقل ۸ کاراکتر" /></div>
+            <p class="form-message" id="registerError" aria-live="polite"></p>
+            <button type="submit" class="btn btn-primary" id="registerSubmitBtn">ثبت‌نام و ورود به حساب</button>
+          </form>
+        </div>
+        <div id="accountView" hidden>
+          <h2>سلام، <span id="accountName"></span> 👋</h2>
+          <p>حساب کاربری شما روی این دستگاه فعال می‌ماند تا زمانی که خودتان آن را حذف کنید.</p>
+          <div class="account-summary" id="accountSummary"></div>
+          <button type="button" class="btn btn-ghost account-my-answers" id="accountMyAnswersBtn">📋 پاسخ‌های من</button>
+          <button type="button" class="btn btn-danger-ghost" id="deleteAccountBtn">حذف حساب کاربری</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- پنجره ورود مدیر -->
+    <div class="modal" id="loginModal" hidden>
+      <form class="modal-card" id="loginForm" autocomplete="off">
+        <h2>🔐 ورود به پنل مدیریت</h2>
+        <p>این بخش مخصوص مدیر است. کد ورود را وارد کنید.</p>
+        <div class="field">
+          <label for="loginPin">کد مدیریت</label>
+          <input type="password" id="loginPin" inputmode="numeric" placeholder="•••••" required />
+        </div>
+        <p class="form-message error" id="loginError"></p>
+        <div class="modal-actions">
+          <button type="submit" class="btn btn-primary">ورود</button>
+          <button type="button" class="btn btn-ghost" id="loginCancelBtn">انصراف</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- پاسخهای خود شرکتکننده (بدون نیاز به ورود مدیر) -->
+    <div class="modal" id="myAnswersModal" hidden>
+      <div class="modal-card wide">
+        <div class="modal-head">
+          <div>
+            <h2>📋 پاسخهای من</h2>
+            <p>پاسخهای ارسالشده از این مرورگر و وضعیت بررسی آنها. فقط خودتان و مدیر میتوانید این پاسخها را ببینید.</p>
+          </div>
+          <button type="button" class="btn btn-ghost btn-small" data-action="close-my-answers">✕ بستن</button>
+        </div>
+        <div id="myAnswersList"></div>
+      </div>
+    </div>
+
+
+<div class="toast" id="toast" role="status"></div>
+<script src="./assets/config.js"></script>
+<script src="./assets/app.js?v=10"></script>
+<script src="./assets/ui.js?v=10"></script>
+</body>
+</html>
