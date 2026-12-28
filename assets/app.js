@@ -18,12 +18,11 @@ const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
 const VIEWER_KEY = "atomic_viewer_token";
 
-// اعمال تم ذخیره‌شده (پیش‌فرض روشن)
-(function applySavedTheme() {
-  const saved = localStorage.getItem("theme");
-  const light = saved ? saved === "light" : true;
-  document.body.classList.toggle("light", light);
-  document.documentElement.style.colorScheme = light ? "light" : "dark";
+// تم واحد: همیشه تیره (نیمه‌شب/فیروزه‌ای) — اثر تم روشن ذخیره‌شدهٔ قبلی پاک می‌شود
+(function enforceDarkTheme() {
+  try { localStorage.removeItem("theme"); } catch (err) {}
+  document.body.classList.remove("light");
+  document.documentElement.style.colorScheme = "dark";
 })();
 
 /** شناسه خصوصی این مرورگر برای اینکه شرکتکننده پاسخهای خودش را ببیند */
@@ -473,6 +472,7 @@ function setupCodeBackground() {
 let bootTimer = null;
 let keepAliveTimer = null;
 let bootRun = 0;
+let bootDataDone = false; // داده‌ها جایگزین وضعیت بارگذاری شد
 const KEEP_ALIVE_MS = 3 * 60 * 1000;
 
 function delay(ms) {
@@ -569,6 +569,7 @@ function startBootTyping() {
 }
 
 function renderBooting(seconds, note = "") {
+  if (bootDataDone) return; // محتوای واقعی جایگزین شده؛ دوباره نساز
   const total = 60;
   const progress = Math.max(0, Math.min(100, Math.round((seconds / total) * 100)));
   const faSeconds = Number(seconds).toLocaleString("fa-IR");
@@ -633,6 +634,15 @@ async function boot() {
   let loaded = false;
   renderBooting(seconds, note);
 
+  // درخواست‌های داده از لحظهٔ اول هم‌زمان با بررسی سلامت انجام می‌شوند (کاهش زمان انتظار)
+  const dataLoads = Promise.all([
+    loadContests(false),
+    loadRankingPublic(),
+    loadOverallRanking(),
+    loadAnnouncementsPublic(),
+    loadRegisteredUsersCount(),
+  ]).then(() => { bootDataDone = true; });
+
   const poll = (async () => {
     let attempts = 0;
     while (!ready && run === bootRun && attempts < 60) {
@@ -643,11 +653,7 @@ async function boot() {
     if (!ready || run !== bootRun) return;
     // ثانیه‌شمار تا وقتی لیست مسابقات و رتبهبندی واقعاً بارگذاری شوند ادامه دارد
     loaded = true;
-    await loadContests(false);
-    await loadRankingPublic();
-    await loadOverallRanking();
-    await loadAnnouncementsPublic();
-    await loadRegisteredUsersCount();
+    await dataLoads;
   })();
 
   bootTimer = setInterval(() => {
@@ -2535,17 +2541,7 @@ $("#descriptionModal").addEventListener("click", (event) => {
   if (event.target.id === "descriptionModal") $("#descriptionModal").hidden = true;
 });
 $("#accountBtn").addEventListener("click", showAccountModal);
-const themeBtn = $("#themeToggle");
-if (themeBtn) {
-  const syncThemeBtn = () => { themeBtn.textContent = document.body.classList.contains("light") ? "☀️" : "🌙"; };
-  syncThemeBtn();
-  themeBtn.addEventListener("click", () => {
-    const isLight = document.body.classList.toggle("light");
-    localStorage.setItem("theme", isLight ? "light" : "dark");
-    document.documentElement.style.colorScheme = isLight ? "light" : "dark";
-    syncThemeBtn();
-  });
-}
+
 
 /* ---------------- منوی موبایل (هدر ☰ فقط در موبایل) ---------------- */
 (function setupMobileMenu() {
@@ -2658,13 +2654,13 @@ if (themeBtn) {
     refresh: "#refreshBtn",
     account: "#accountBtn",
     admin: "#headerLoginBtn",
-    theme: "#themeToggle",
   };
 
   menu.addEventListener("click", (event) => {
     const action = event.target.closest("[data-mobile-action]");
     if (action) {
-      const target = $(actionMap[action.dataset.mobileAction] || "");
+      const selector = actionMap[action.dataset.mobileAction];
+      const target = selector ? $(selector) : null;
       close();
       // کمی تاخیر تا انیمیشن بسته شدن دیده شود
       setTimeout(() => { if (target) target.click(); }, 140);

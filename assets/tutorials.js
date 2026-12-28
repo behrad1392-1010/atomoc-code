@@ -63,24 +63,12 @@ function contentHtml(text) {
 
 /* ------------------------------ تم و بک‌گراند ------------------------------ */
 (function applyTheme() {
-  const saved = localStorage.getItem("theme");
-  const isLight = saved ? saved === "light" : true; // پیش‌فرض سایت: روشن
-  document.body.classList.toggle("light", isLight);
-  document.documentElement.style.colorScheme = isLight ? "light" : "dark";
+  try { localStorage.removeItem("theme"); } catch (err) {}
+  document.body.classList.remove("light");
+  document.documentElement.style.colorScheme = "dark";
 })();
 
-(function setupThemeToggle() {
-  const themeBtn = $("#themeToggle");
-  if (!themeBtn) return;
-  const sync = () => { themeBtn.textContent = document.body.classList.contains("light") ? "☀️" : "🌙"; };
-  sync();
-  themeBtn.addEventListener("click", () => {
-    const isLight = document.body.classList.toggle("light");
-    localStorage.setItem("theme", isLight ? "light" : "dark");
-    document.documentElement.style.colorScheme = isLight ? "light" : "dark";
-    sync();
-  });
-})();
+
 
 function setupCodeBackground() {
   if (document.querySelector(".code-bg")) return;
@@ -234,8 +222,7 @@ function setupCodeBackground() {
       const kind = action.dataset.mobileAction;
       close();
       setTimeout(() => {
-        if (kind === "theme") $("#themeToggle")?.click();
-        else if (kind === "account") handleAccount();
+        if (kind === "account") handleAccount();
         else if (kind === "admin") location.href = "./index.html";
       }, 140);
       return;
