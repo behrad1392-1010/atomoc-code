@@ -1210,3 +1210,25 @@ body::after {
 
 /* کارت شمارنده کمی جمع‌وجورتر */
 .count-card { overflow: visible; }
+
+/* --- شمارنده: چیدمان ارقام همیشه چپ‌به‌راست (دهگان سمت چپ) --- */
+.odo-digits { direction: ltr; }
+.od, .od-strip, .od-strip span { direction: ltr; }
+
+/* --- آیتم‌های منوی اصلی همیشه در یک خط --- */
+.nav a { white-space: nowrap; }
+
+/* --- کشوی موبایل: استایل پنهانِ قدیمی (visibility/opacity/pointer-events روی .mobile-menu) خنثی شود --- */
+.mobile-menu {
+  visibility: visible;
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+.mobile-menu.open { visibility: visible; opacity: 1; pointer-events: auto; transform: none; }
+.mobile-menu a,
+.mobile-menu button {
+  opacity: 1;
+  transform: none;
+}
+.mobile-menu:not(.open) { display: none; }
