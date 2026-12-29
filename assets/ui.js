@@ -241,35 +241,125 @@
     });
   }
 
-  /* ---------- ۷ج) فرم واقعی «ارتباط با ما» — ارسال به بک‌اند ---------- */
+  /* ---------- ۷ج) فرم واقعی «ارتباط با ما» — فقط کاربر ثبت‌نام‌شده ---------- */
+  function esc(value) {
+    return String(value == null ? "" : value)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  }
+
+  function userToken() {
+    try { return localStorage.getItem("atomic_user_token") || ""; } catch (e) { return ""; }
+  }
+
+  function showContactGate() {
+    var gate = document.getElementById("contactGate");
+    var fields = document.getElementById("contactFields");
+    var identity = document.getElementById("contactIdentity");
+    if (gate) gate.hidden = false;
+    if (fields) fields.hidden = true;
+    if (identity) identity.hidden = true;
+  }
+
+  function loadMyMessages() {
+    var card = document.getElementById("myMessagesCard");
+    var list = document.getElementById("myMessagesList");
+    if (!card || !list) return;
+    var token = userToken();
+    if (!token) { card.hidden = true; return; }
+    card.hidden = false;
+    list.innerHTML = '<p class="muted">در حال بارگذاری…</p>';
+    fetch(API_BASE + "/messages/mine", { headers: { Authorization: "Bearer " + token } })
+      .then(function (res) {
+        return res.json().catch(function () { return {}; }).then(function (data) { return { ok: res.ok, data: data }; });
+      })
+      .then(function (r) {
+        if (!r.ok) { list.innerHTML = '<p class="muted">پیام‌ها بارگذاری نشد؛ صفحه را تازه‌تر کن.</p>'; return; }
+        var msgs = r.data.messages || [];
+        if (!msgs.length) { list.innerHTML = '<p class="muted">هنوز پیامی نفرستاده‌ای.</p>'; return; }
+        list.innerHTML = msgs.map(function (m) {
+          var when = m.created_at ? new Date(m.created_at).toLocaleString("fa-IR") : "";
+          var reply = m.reply
+            ? '<div class="my-msg-reply"><b>💬 جواب انجمن:</b><p>' + esc(m.reply) + "</p>" +
+              (m.replied_at ? "<small>" + new Date(m.replied_at).toLocaleString("fa-IR") + "</small>" : "") +
+              "</div>"
+            : '<div class="my-msg-wait">⏳ هنوز جوابی نیامده؛ به‌زودی همین‌جا می‌بینی.</div>';
+          return '<div class="my-msg">' +
+            '<div class="my-msg-head"><b>' + esc(m.subject || "پیام") + "</b><span>" + when + "</span></div>" +
+            "<p>" + esc(m.body || "") + "</p>" + reply + "</div>";
+        }).join("");
+      })
+      .catch(function () { list.innerHTML = '<p class="muted">خطا در بارگذاری پیام‌ها.</p>'; });
+  }
+
   function setupContactForm() {
     var form = document.getElementById("contactForm");
     if (!form || typeof API_BASE === "undefined") return;
     var msg = document.getElementById("contactFormMessage");
     var btn = form.querySelector('button[type="submit"]');
+    var fields = document.getElementById("contactFields");
+    var identity = document.getElementById("contactIdentity");
+    var token = userToken();
+
+    if (!token) {
+      showContactGate();
+    } else {
+      // نام و مدرسهٔ حساب نمایش داده شود؛ پیام به نام همان حساب می‌رود
+      fetch(API_BASE + "/users/me", { headers: { Authorization: "Bearer " + token } })
+        .then(function (res) {
+          return res.json().catch(function () { return {}; }).then(function (data) { return { ok: res.ok, data: data }; });
+        })
+        .then(function (r) {
+          if (!r.ok) {
+            try { localStorage.removeItem("atomic_user_token"); } catch (e) { /* ignore */ }
+            showContactGate();
+            return;
+          }
+          var u = r.data.user || {};
+          if (identity) {
+            identity.hidden = false;
+            identity.innerHTML = "<b>👤 " + esc(u.fullName || "کاربر اتم کد") + "</b>" +
+              "<span>" + esc(u.school || "") + (u.grade ? " — پایهٔ " + esc(u.grade) : "") + "</span>" +
+              "<small>پیام به نام همین حساب ارسال می‌شود و جواب مدیر همین‌جا برایت می‌آید.</small>";
+          }
+          if (fields) fields.hidden = false;
+          loadMyMessages();
+        })
+        .catch(function () {
+          if (fields) fields.hidden = false;
+          loadMyMessages();
+        });
+    }
+
     form.addEventListener("submit", function (e) {
       e.preventDefault();
       function val(name) {
         var el = form.querySelector('[name="' + name + '"]');
         return el ? String(el.value || "").trim() : "";
       }
-      var payload = { name: val("name"), contact: val("contact"), subject: val("subject"), body: val("body") };
-      if (!payload.name || !payload.contact || !payload.body) return;
+      var payload = { subject: val("subject"), body: val("body") };
+      if (!payload.body) return;
+      if (!userToken()) { showContactGate(); return; }
       if (btn) { btn.disabled = true; btn.textContent = "در حال ارسال…"; }
       if (msg) { msg.textContent = ""; msg.className = "form-message"; }
       fetch(API_BASE + "/messages", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + userToken() },
         body: JSON.stringify(payload),
       })
         .then(function (res) {
-          return res.json().catch(function () { return {}; }).then(function (data) { return { ok: res.ok, data: data }; });
+          return res.json().catch(function () { return {}; }).then(function (data) { return { ok: res.ok, status: res.status, data: data }; });
         })
         .then(function (r) {
+          if (r.status === 401) {
+            showContactGate();
+            throw new Error("برای ارسال پیام باید اول ثبت‌نام کنی");
+          }
           if (!r.ok) throw new Error((r.data && r.data.error) || "ارسال پیام ناموفق بود؛ دوباره تلاش کن");
           form.reset();
-          if (msg) { msg.textContent = "پیامت با موفقیت ارسال شد ✅ به‌زودی برایت پاسخ می‌دهیم."; msg.classList.add("success"); }
+          if (msg) { msg.textContent = "پیامت با موفقیت ارسال شد ✅ جواب مدیر همین‌جا در «پیام‌های شما» برایت می‌آید."; msg.classList.add("success"); }
           toast("پیام با موفقیت ارسال شد ✅");
+          loadMyMessages();
         })
         .catch(function (err) {
           if (msg) { msg.textContent = err.message || "خطا در ارسال پیام؛ دوباره تلاش کن"; msg.classList.add("error"); }

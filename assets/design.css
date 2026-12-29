@@ -1314,3 +1314,43 @@ table.board td .score-pill { display: inline-block; }
 
 /* --- تاستر در حالت مخفی کاملاً زیر لبهٔ پایین صفحه برود (حذف نوار آبی باقی‌مانده) --- */
 .toast { transform: translateY(calc(100% + 40px)); }
+
+/* --- ارتباط با ما: گیت ثبت‌نام، هویت حساب، پیام‌های کاربر و جواب مدیر --- */
+.contact-gate { text-align: center; padding: 22px 16px; border: 1.6px dashed rgba(0,201,216,.5); border-radius: 14px; background: rgba(0,201,216,.06); }
+.contact-gate p { font-size: .92rem; color: var(--muted); line-height: 2; margin-bottom: 14px; }
+.contact-identity { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border: 1.4px solid rgba(0,201,216,.35); border-radius: 14px; background: rgba(0,201,216,.07); margin-bottom: 18px; }
+.contact-identity b { font-size: .95rem; }
+.contact-identity span { font-size: .82rem; color: var(--muted); }
+.contact-identity small { font-size: .74rem; color: var(--dim, var(--muted)); }
+.my-msg { border: 1.4px solid rgba(0,201,216,.25); border-radius: 14px; padding: 12px 14px; margin-bottom: 12px; background: rgba(255,255,255,.03); }
+.my-msg:last-child { margin-bottom: 0; }
+.my-msg-head { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
+.my-msg-head b { font-size: .9rem; }
+.my-msg-head span { font-size: .74rem; color: var(--muted); white-space: nowrap; }
+.my-msg > p { font-size: .88rem; color: var(--muted); line-height: 2; }
+.my-msg-reply { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: rgba(0,201,216,.1); border: 1px solid rgba(0,201,216,.35); }
+.my-msg-reply b { font-size: .8rem; color: var(--accent); }
+.my-msg-reply p { font-size: .87rem; margin-top: 4px; line-height: 2; }
+.my-msg-reply small { color: var(--muted); font-size: .72rem; }
+.my-msg-wait { margin-top: 10px; font-size: .8rem; color: var(--muted); }
+.admin-msg-reply { margin-top: 10px; padding-top: 10px; border-top: 1px dashed rgba(0,201,216,.25); display: flex; flex-direction: column; gap: 8px; }
+.admin-msg-reply textarea { width: 100%; resize: vertical; min-height: 64px; padding: 10px 12px; border-radius: 10px; border: 1.4px solid rgba(0,201,216,.3); background: rgba(255,255,255,.04); color: inherit; font-family: inherit; font-size: .85rem; line-height: 1.9; }
+.admin-msg-reply textarea:focus { outline: none; border-color: var(--accent); }
+.admin-msg-reply-sent { padding: 10px 12px; border-radius: 10px; background: rgba(0,201,216,.1); border: 1px solid rgba(0,201,216,.35); font-size: .86rem; line-height: 2; }
+.admin-msg-reply-sent b { color: var(--accent); font-size: .8rem; }
+.admin-msg-reply-actions { display: flex; gap: 8px; }
+
+/* --- نوار تشکر سازندگان (بالای هدر، مثل سایت رباتیک) --- */
+.site-credit {
+  position: relative;
+  z-index: 1;
+  text-align: center;
+  font-size: .8rem;
+  letter-spacing: .01em;
+  padding: .45rem .75rem;
+  color: rgba(0, 201, 216, .95);
+  background: linear-gradient(90deg, rgba(0, 201, 216, .08), rgba(0, 201, 216, .14), rgba(0, 201, 216, .08));
+  border-bottom: 1px solid rgba(0, 201, 216, .22);
+}
+.site-credit b { color: var(--ink); font-weight: 800; }
+.site-credit .credit-heart { color: #f43f5e; margin: 0 .15em; }

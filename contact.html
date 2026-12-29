@@ -6,8 +6,8 @@
 <title>ارتباط با ما | اتم کد</title>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Vazirmatn:wght@400;500;700;900&display=swap" rel="stylesheet" />
 <link rel="preload" href="./assets/fonts/Vazir.ttf" as="font" type="font/ttf" crossorigin />
-<link rel="stylesheet" href="./assets/styles.css?v=14" />
-<link rel="stylesheet" href="./assets/design.css?v=14" />
+<link rel="stylesheet" href="./assets/styles.css?v=15" />
+<link rel="stylesheet" href="./assets/design.css?v=15" />
 </head>
 <body>
 
@@ -31,6 +31,7 @@
 
 <div class="wipe" id="wipe" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
 
+<div class="site-credit">ساخته شده با عشق توسط <b>بهراد</b> <span class="credit-heart">&#10084;</span> <b>سعید</b></div>
 <header class="topbar">
   <div class="wrap topbar-in">
     <a class="brand" href="index.html">
@@ -70,7 +71,7 @@
   <a href="contact.html">ارتباط با ما</a>
   <a href="admin.html">پنل مدیریت</a>
   <a href="index.html">👤 ثبت‌نام / حساب کاربری</a>
-</nav>
+  </nav>
 
 <div class="wrap">
   <div class="crumb"><a href="index.html">خانه</a> / <span>ارتباط با ما</span></div>
@@ -89,17 +90,20 @@
   <div class="wrap">
     <div class="grid-2" style="align-items:start">
 
-      <form class="card rv" id="contactForm" autocomplete="off">
+      <div class="rv" style="display:flex; flex-direction:column; gap:18px">
+      <form class="card" id="contactForm" autocomplete="off">
         <div class="sec-no" style="margin-bottom:16px"><i>✉</i> فرم پیام</div>
-        <div class="form-grid">
-          <div class="field">
-            <label>نام و نام خانوادگی <span>*</span></label>
-            <input type="text" name="name" required maxlength="120" placeholder="مثلاً علی رضایی" />
-          </div>
-          <div class="field">
-            <label>ایمیل یا شمارهٔ تماس <span>*</span></label>
-            <input type="text" name="contact" required maxlength="200" placeholder="برای پاسخ لازم است" />
-          </div>
+
+        <!-- گیت ثبت‌نام: بدون حساب نمی‌توان پیام فرستاد -->
+        <div class="contact-gate" id="contactGate" hidden>
+          <p>برای ارسال پیام باید اول <b>ثبت‌نام</b> کنی تا بدونیم کیستی و بتوانیم جوابت را بگذاریم.</p>
+          <a class="btn btn-primary btn-block" href="./index.html">ثبت‌نام / ورود به حساب</a>
+        </div>
+
+        <!-- نام حسابی که با آن پیام می‌رود -->
+        <div class="contact-identity" id="contactIdentity" hidden></div>
+
+        <div class="form-grid" id="contactFields">
           <div class="field full">
             <label>موضوع</label>
             <select name="subject">
@@ -116,11 +120,18 @@
           </div>
           <div class="field full">
             <button class="btn btn-primary btn-block" type="submit">ارسال پیام ←</button>
-            <small>پیامت مستقیم به پنل مدیریت انجمن می‌رسد و برایت پاسخ می‌دهیم. برای پاسخ سریع‌تر می‌توانی از کانال بلهٔ انجمن @codeatomi هم استفاده کنی.</small>
+            <small>پیامت مستقیم به پنل مدیریت انجمن می‌رسد؛ جواب مدیر همین‌جا در بخش «پیام‌های شما» برایت نمایش داده می‌شود. برای پاسخ سریع‌تر می‌توانی از کانال بلهٔ انجمن @codeatomi هم استفاده کنی.</small>
             <p class="form-message" id="contactFormMessage" aria-live="polite"></p>
           </div>
         </div>
       </form>
+
+      <!-- پیام‌های خود کاربر + جواب مدیر -->
+      <div class="card" id="myMessagesCard" hidden>
+        <div class="sec-no" style="margin-bottom:16px"><i>💬</i> پیام‌های شما و جواب‌ها</div>
+        <div id="myMessagesList"><p class="muted">در حال بارگذاری…</p></div>
+      </div>
+      </div>
 
       <div class="rv d1" style="display:flex; flex-direction:column; gap:18px">
         <div class="info-tile">
@@ -158,6 +169,6 @@
 
 <div class="toast" id="toast" role="status"></div>
 <script src="./assets/config.js"></script>
-<script src="./assets/ui.js?v=14"></script>
+<script src="./assets/ui.js?v=15"></script>
 </body>
 </html>

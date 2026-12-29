@@ -144,7 +144,9 @@ function formatDate(value) {
 function deadlineLabel(value) {
   value = storedDeadlineToGregorian(value);
   if (!value) return { text: "بدون مهلت مشخص", expired: false };
-  const end = new Date(`${value}T23:59:59`);
+  let end = new Date(`${value}T23:59:59`);
+  if (isNaN(end)) end = new Date(value); // مهلت با ساعت (ISO کامل) قبلاً ذخیره شده باشد
+  if (isNaN(end)) return { text: "بدون مهلت مشخص", expired: false };
   const days = Math.ceil((end - new Date()) / 86400000);
   if (days < 0) return { text: "مهلت ارسال تمام شد", expired: true };
   if (days === 0) return { text: "امروز آخرین مهلت است", expired: false };
@@ -1638,12 +1640,18 @@ async function loadAdminMessages() {
     container.innerHTML = messages
       .map((m) => {
         const when = m.created_at ? new Date(m.created_at).toLocaleString("fa-IR") : "—";
+        const accountTag = m.account_school
+          ? `<span class="tag">🏫 ${escapeHtml(m.account_school)}</span>`
+          : m.user_id
+            ? ""
+            : '<span class="tag">بدون حساب (قبل از ثبت‌نام اجباری)</span>';
         return `
       <div class="admin-msg${m.is_read ? "" : " unread"}">
         <div class="admin-msg-head">
           <b>${escapeHtml(m.name || "—")}</b>
           ${m.is_read ? "" : '<span class="tag tag-ink">جدید</span>'}
           ${m.subject ? `<span class="tag">${escapeHtml(m.subject)}</span>` : ""}
+          ${accountTag}
           <span class="muted">${when}</span>
         </div>
         <p class="admin-msg-body">${escapeHtml(m.body || "")}</p>
@@ -1653,6 +1661,14 @@ async function loadAdminMessages() {
             <button type="button" class="btn btn-ghost btn-small" data-action="toggle-read" data-id="${m.id}" data-read="${m.is_read ? 1 : 0}">${m.is_read ? "خوانده‌نشده شود" : "خوانده شد"}</button>
             <button type="button" class="btn btn-danger-ghost btn-small" data-action="delete-message" data-id="${m.id}">حذف</button>
           </span>
+        </div>
+        <div class="admin-msg-reply">
+          ${m.reply ? `<div class="admin-msg-reply-sent"><b>✅ جواب ارسال‌شده:</b> ${escapeHtml(m.reply)}${m.replied_at ? ` <span class="muted">— ${new Date(m.replied_at).toLocaleString("fa-IR")}</span>` : ""}</div>` : ""}
+          <textarea rows="2" maxlength="5000" data-reply-input placeholder="متن جواب برای ${escapeHtml(m.name || "این کاربر")}… (در صفحهٔ ارتباط با ما برایش نمایش داده می‌شود)">${escapeHtml(m.reply || "")}</textarea>
+          <div class="admin-msg-reply-actions">
+            <button type="button" class="btn btn-primary btn-small" data-action="send-reply" data-id="${m.id}">${m.reply ? "به‌روزرسانی جواب" : "ارسال جواب"}</button>
+            ${m.reply ? `<button type="button" class="btn btn-ghost btn-small" data-action="clear-reply" data-id="${m.id}">حذف جواب</button>` : ""}
+          </div>
         </div>
       </div>`;
       })
@@ -1676,6 +1692,18 @@ document.addEventListener("DOMContentLoaded", () => {
         const nextRead = btn.dataset.read !== "1";
         await api(`/messages/${id}`, { method: "PATCH", auth: true, body: { is_read: nextRead } });
         showToast(nextRead ? "پیام به‌عنوان خوانده‌شده علامت خورد." : "پیام خوانده‌نشده شد.");
+        loadAdminMessages();
+      } else if (btn.dataset.action === "send-reply") {
+        const input = btn.closest(".admin-msg-reply") && btn.closest(".admin-msg-reply").querySelector("[data-reply-input]");
+        const reply = String((input && input.value) || "").trim();
+        if (!reply) { showToast("متن جواب را بنویس", "error"); return; }
+        await api(`/messages/${id}`, { method: "PATCH", auth: true, body: { reply } });
+        showToast("جواب ثبت شد؛ کاربر آن را در صفحهٔ ارتباط با ما می‌بیند.");
+        loadAdminMessages();
+      } else if (btn.dataset.action === "clear-reply") {
+        if (!confirm("جواب این پیام حذف شود؟")) return;
+        await api(`/messages/${id}`, { method: "PATCH", auth: true, body: { reply: "" } });
+        showToast("جواب حذف شد.");
         loadAdminMessages();
       } else if (btn.dataset.action === "delete-message") {
         if (!confirm("این پیام حذف شود؟ این عمل قابل برگشت نیست.")) return;
