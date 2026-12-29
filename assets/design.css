@@ -1232,3 +1232,33 @@ body::after {
   transform: none;
 }
 .mobile-menu:not(.open) { display: none; }
+
+/* --- امتیاز کل داخل کپسول هرگز دو خط نشود --- */
+.score-pill { white-space: nowrap; overflow-wrap: normal; word-break: normal; }
+table.board td .score-pill { display: inline-block; }
+
+/* --- دکمهٔ «ثبت‌نام» کشو مثل بقیهٔ آیتم‌های منو کارت شود --- */
+.mobile-menu button {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  box-sizing: border-box;
+  width: 100%;
+  border: var(--bd);
+  background: var(--card);
+  border-radius: 14px;
+  padding: 13px 18px;
+  font-weight: 800;
+  font-size: 1rem;
+  color: var(--ink);
+  box-shadow: 4px 4px 0 #060b12;
+  text-align: start;
+  cursor: pointer;
+  opacity: 1;
+  transform: none;
+}
+.mobile-menu button:hover { background: var(--paper-2); color: var(--ink); }
+
+/* --- فاصلهٔ بالای دکمهٔ «ثبت‌نام» از آیتم‌های منو --- */
+.mobile-menu button { margin-top: 14px; }
