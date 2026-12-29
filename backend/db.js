@@ -114,6 +114,16 @@ const SQLITE_SCHEMA = `
     created_at TEXT NOT NULL
   );
 
+  CREATE TABLE IF NOT EXISTS contact_messages (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    name       TEXT NOT NULL,
+    contact    TEXT NOT NULL DEFAULT '',
+    subject    TEXT NOT NULL DEFAULT '',
+    body       TEXT NOT NULL,
+    is_read    INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL
+  );
+
   CREATE INDEX IF NOT EXISTS idx_contests_active ON contests(active);
   CREATE INDEX IF NOT EXISTS idx_submissions_contest ON submissions(contest_id);
   CREATE INDEX IF NOT EXISTS idx_submissions_viewer ON submissions(viewer_hash);
@@ -229,6 +239,16 @@ const POSTGRES_SCHEMA = `
     poster     TEXT,
     sort_order INTEGER NOT NULL DEFAULT 0,
     active     BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at TEXT NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS contact_messages (
+    id         BIGSERIAL PRIMARY KEY,
+    name       TEXT NOT NULL,
+    contact    TEXT NOT NULL DEFAULT '',
+    subject    TEXT NOT NULL DEFAULT '',
+    body       TEXT NOT NULL,
+    is_read    BOOLEAN NOT NULL DEFAULT FALSE,
     created_at TEXT NOT NULL
   );
 
