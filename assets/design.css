@@ -1290,5 +1290,6 @@ table.board td .score-pill { display: inline-block; }
        صفحهٔ خانه پنهان شوند (کارت شمارش معکوس «مسابقهٔ بعدی» در هیرو می‌ماند) --- */
 @media (max-width: 760px) {
   .page-home #homeStepsSection,
-  .page-home #homeContestsSection { display: none; }
+  .page-home #homeContestsSection,
+  .page-home #homeTutorialsSection { display: none; }
 }
