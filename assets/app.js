@@ -1796,7 +1796,8 @@ async function loadSubmissions() {
   container.innerHTML = '<p style="color:var(--dim);font-size:.85rem">در حال بارگذاری...</p>';
   try {
     const data = await api("/submissions", { auth: true });
-    state.submissions = data.submissions || [];
+    // شناسه همیشه عدد باشد — Postgres شناسه را رشته برمی‌گرداند و مقایسهٔ === می‌شکست
+    state.submissions = (data.submissions || []).map((s) => ({ ...s, id: Number(s.id) }));
     $("#submissionBadge").textContent = String(state.submissions.length);
     renderSubmissions();
   } catch (err) {
@@ -1896,7 +1897,7 @@ function fillSubmissionModal(submission) {
 }
 
 function openSubmissionDetail(id) {
-  const submission = state.submissions.find((item) => item.id === id);
+  const submission = state.submissions.find((item) => Number(item.id) === Number(id));
   if (!submission) return;
   state.openSubmissionId = id;
   fillSubmissionModal(submission);
@@ -1913,7 +1914,7 @@ function closeSubmissionModal() {
 function refreshSubmissionModal() {
   const modal = $("#submissionModal");
   if (!modal || modal.hidden || state.openSubmissionId === null) return;
-  const submission = state.submissions.find((item) => item.id === state.openSubmissionId);
+  const submission = state.submissions.find((item) => Number(item.id) === Number(state.openSubmissionId));
   if (submission) fillSubmissionModal(submission);
   else closeSubmissionModal();
 }
@@ -1932,7 +1933,7 @@ function refreshSubmissionModal() {
 })();
 
 async function downloadSubmission(id) {
-  const submission = state.submissions.find((item) => item.id === id);
+  const submission = state.submissions.find((item) => Number(item.id) === Number(id));
   try {
     const response = await fetch(`${API_BASE}/submissions/${id}/file`, {
       headers: { Authorization: `Bearer ${state.token}` },
@@ -2185,7 +2186,7 @@ document.addEventListener("click", async (event) => {
   }
 
   if (action === "copy-submission-code") {
-    const submission = state.submissions.find((item) => item.id === id);
+    const submission = state.submissions.find((item) => Number(item.id) === Number(id));
     if (!submission || !submission.code) return;
     try {
       await navigator.clipboard.writeText(submission.code);
