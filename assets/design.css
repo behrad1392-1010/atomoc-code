@@ -1262,3 +1262,33 @@ table.board td .score-pill { display: inline-block; }
 
 /* --- فاصلهٔ بالای دکمهٔ «ثبت‌نام» از آیتم‌های منو --- */
 .mobile-menu button { margin-top: 14px; }
+
+/* =============================================================
+   صفحهٔ خانه — نسخهٔ جمع‌وجور (فقط .page-home)
+   ============================================================= */
+.page-home .section { padding: clamp(34px, 4vw, 56px) 0; }
+.page-home .sec-head { margin-bottom: 26px; gap: 16px; }
+.page-home .sec-head .left { gap: 8px; }
+.page-home .hero { padding: clamp(30px, 4vw, 54px) 0 clamp(26px, 3vw, 44px); }
+.page-home .hero h1 { font-size: clamp(2.1rem, 5vw, 4rem); margin-bottom: 16px; }
+.page-home .hero .lead { margin-bottom: 22px; }
+.page-home .hero-stats { margin-top: 24px; gap: 14px; }
+.page-home .grid-3 { gap: 16px; }
+.page-home .grid-4 { gap: 14px; }
+.page-home .card { padding: 20px 20px 22px; }
+.page-home .card p { margin-top: 8px; }
+.page-home .cta { padding: clamp(30px, 4vw, 48px) 24px; margin-top: 34px; }
+.page-home .cta h2 { font-size: clamp(1.4rem, 3vw, 2.1rem); }
+.page-home .cta p { margin-bottom: 20px; }
+.page-home .table-box { margin-top: 18px; }
+.page-home .podium { margin-bottom: 18px; }
+.page-home .section.alt + .section.alt { border-top: 0; }
+.page-home .ticker { padding: 9px 0; }
+.page-home footer.footer { margin-top: 34px; }
+
+/* --- فقط موبایل: بخش‌های «سه قدم تا بالای جدول» و «مسابقات در حال برگزاری»
+       صفحهٔ خانه پنهان شوند (کارت شمارش معکوس «مسابقهٔ بعدی» در هیرو می‌ماند) --- */
+@media (max-width: 760px) {
+  .page-home #homeStepsSection,
+  .page-home #homeContestsSection { display: none; }
+}
