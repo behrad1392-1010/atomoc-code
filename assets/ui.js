@@ -241,6 +241,45 @@
     });
   }
 
+  /* ---------- ۷ج) فرم واقعی «ارتباط با ما» — ارسال به بک‌اند ---------- */
+  function setupContactForm() {
+    var form = document.getElementById("contactForm");
+    if (!form || typeof API_BASE === "undefined") return;
+    var msg = document.getElementById("contactFormMessage");
+    var btn = form.querySelector('button[type="submit"]');
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      function val(name) {
+        var el = form.querySelector('[name="' + name + '"]');
+        return el ? String(el.value || "").trim() : "";
+      }
+      var payload = { name: val("name"), contact: val("contact"), subject: val("subject"), body: val("body") };
+      if (!payload.name || !payload.contact || !payload.body) return;
+      if (btn) { btn.disabled = true; btn.textContent = "در حال ارسال…"; }
+      if (msg) { msg.textContent = ""; msg.className = "form-message"; }
+      fetch(API_BASE + "/messages", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      })
+        .then(function (res) {
+          return res.json().catch(function () { return {}; }).then(function (data) { return { ok: res.ok, data: data }; });
+        })
+        .then(function (r) {
+          if (!r.ok) throw new Error((r.data && r.data.error) || "ارسال پیام ناموفق بود؛ دوباره تلاش کن");
+          form.reset();
+          if (msg) { msg.textContent = "پیامت با موفقیت ارسال شد ✅ به‌زودی برایت پاسخ می‌دهیم."; msg.classList.add("success"); }
+          toast("پیام با موفقیت ارسال شد ✅");
+        })
+        .catch(function (err) {
+          if (msg) { msg.textContent = err.message || "خطا در ارسال پیام؛ دوباره تلاش کن"; msg.classList.add("error"); }
+        })
+        .finally(function () {
+          if (btn) { btn.disabled = false; btn.textContent = "ارسال پیام ←"; }
+        });
+    });
+  }
+
   /* ---------- ۸) نشان دادن صفحهٔ جاری در منو ---------- */
   function markActive() {
     var path = (window.location.pathname.split("/").pop() || "index.html").toLowerCase();
@@ -257,6 +296,7 @@
     setupReveal();
     setupFilters();
     setupMessages();
+    setupContactForm();
     startCountdown();
     runLoader();
   });

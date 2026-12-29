@@ -1293,3 +1293,21 @@ table.board td .score-pill { display: inline-block; }
   .page-home #homeContestsSection,
   .page-home #homeTutorialsSection { display: none; }
 }
+
+/* --- پیام‌های «ارتباط با ما» در پنل مدیریت --- */
+.admin-msg { border: var(--bd); border-radius: 14px; padding: 14px 16px; margin-bottom: 12px; background: var(--card); }
+.admin-msg.unread { border-color: var(--accent); box-shadow: 4px 4px 0 #060b12; }
+.admin-msg-head { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 8px; }
+.admin-msg-head b { color: var(--ink); }
+.admin-msg-body { color: var(--ink-2); white-space: pre-wrap; overflow-wrap: anywhere; margin: 0 0 10px; line-height: 1.9; }
+.admin-msg-foot { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; }
+.admin-msg-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* --- مودال جزئیات پاسخ (دیدن کد و توضیح) در پنل مدیریت --- */
+#submissionModal .modal-card { width: min(760px, 100%); max-height: 86vh; overflow-y: auto; }
+#subModalBody .grade-box { margin-top: 14px; }
+#subModalBody .code-box pre { max-height: 40vh; overflow: auto; }
+.submission-item.compact .item-actions { margin-top: 10px; }
+
+/* --- مودال‌ها (جزئیات پاسخ، ثبت‌نام، پاسخ‌های من و...) همیشه بالاتر از هدر ثابت (z-index 900) --- */
+.modal { z-index: 1200; }

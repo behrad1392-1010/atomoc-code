@@ -1566,6 +1566,7 @@ function showTab(tab) {
   if (tab === "submissions") loadSubmissions();
   if (tab === "ranking") loadRankingForAdmin();
   if (tab === "announcements") loadAdminAnnouncements();
+  if (tab === "messages") loadAdminMessages();
   if (tab === "tutorials") loadAdminCourses();
   if (tab === "users") loadAdminUsers();
 }
@@ -1579,6 +1580,7 @@ function enterAdmin() {
   loadAdminContests();
   loadSubmissions();
   loadAdminAnnouncements();
+  loadAdminMessages();
   // دکمه کارت‌های مسابقه برای مدیر به «ارسال پاسخ» تغییر کند (چند پاسخ مجاز است)
   if (state.contests.length) renderPublicContests();
 }
@@ -1612,6 +1614,77 @@ document.addEventListener("DOMContentLoaded", () => {
       if (typeof loadRegisteredUsersCount === "function") loadRegisteredUsersCount();
     } catch (err) {
       showToast(err.message || "خطا در حذف کاربر");
+    }
+  });
+});
+
+// ---------------- پیام‌های «ارتباط با ما» در پنل مدیریت ----------------
+async function loadAdminMessages() {
+  const container = document.getElementById("adminMessagesList");
+  if (!container) return;
+  container.innerHTML = '<p class="muted">در حال بارگذاری پیام‌ها…</p>';
+  try {
+    const data = await api("/messages", { auth: true });
+    const messages = data.messages || [];
+    const unread = messages.filter((m) => !m.is_read).length;
+    const badge = document.getElementById("messagesBadge");
+    if (badge) badge.textContent = unread.toLocaleString("fa-IR");
+    const total = document.getElementById("messagesTotal");
+    if (total) total.textContent = `${messages.length.toLocaleString("fa-IR")} پیام`;
+    if (!messages.length) {
+      container.innerHTML = '<p class="muted">هنوز پیامی از صفحهٔ ارتباط با ما نرسیده است.</p>';
+      return;
+    }
+    container.innerHTML = messages
+      .map((m) => {
+        const when = m.created_at ? new Date(m.created_at).toLocaleString("fa-IR") : "—";
+        return `
+      <div class="admin-msg${m.is_read ? "" : " unread"}">
+        <div class="admin-msg-head">
+          <b>${escapeHtml(m.name || "—")}</b>
+          ${m.is_read ? "" : '<span class="tag tag-ink">جدید</span>'}
+          ${m.subject ? `<span class="tag">${escapeHtml(m.subject)}</span>` : ""}
+          <span class="muted">${when}</span>
+        </div>
+        <p class="admin-msg-body">${escapeHtml(m.body || "")}</p>
+        <div class="admin-msg-foot">
+          <span class="muted">راه ارتباطی: ${escapeHtml(m.contact || "—")}</span>
+          <span class="admin-msg-actions">
+            <button type="button" class="btn btn-ghost btn-small" data-action="toggle-read" data-id="${m.id}" data-read="${m.is_read ? 1 : 0}">${m.is_read ? "خوانده‌نشده شود" : "خوانده شد"}</button>
+            <button type="button" class="btn btn-danger-ghost btn-small" data-action="delete-message" data-id="${m.id}">حذف</button>
+          </span>
+        </div>
+      </div>`;
+      })
+      .join("");
+  } catch (err) {
+    container.innerHTML = `<p class="form-message error">${escapeHtml(err.message)}</p>`;
+  }
+}
+
+// عملیات روی پیام‌ها: علامت‌گذاری خوانده/خوانده‌نشده و حذف
+document.addEventListener("DOMContentLoaded", () => {
+  const list = document.getElementById("adminMessagesList");
+  if (!list) return;
+  list.addEventListener("click", async (event) => {
+    const btn = event.target.closest("[data-action]");
+    if (!btn) return;
+    const id = Number(btn.dataset.id);
+    if (!Number.isFinite(id)) return;
+    try {
+      if (btn.dataset.action === "toggle-read") {
+        const nextRead = btn.dataset.read !== "1";
+        await api(`/messages/${id}`, { method: "PATCH", auth: true, body: { is_read: nextRead } });
+        showToast(nextRead ? "پیام به‌عنوان خوانده‌شده علامت خورد." : "پیام خوانده‌نشده شد.");
+        loadAdminMessages();
+      } else if (btn.dataset.action === "delete-message") {
+        if (!confirm("این پیام حذف شود؟ این عمل قابل برگشت نیست.")) return;
+        await api(`/messages/${id}`, { method: "DELETE", auth: true });
+        showToast("پیام حذف شد.");
+        loadAdminMessages();
+      }
+    } catch (err) {
+      showToast(err.message || "خطا در انجام عملیات");
     }
   });
 });
@@ -1750,40 +1823,25 @@ function renderSubmissions() {
   }
 
   container.innerHTML = state.submissions.map((submission) => `
-    <div class="submission-item">
+    <div class="submission-item compact">
       <div class="submission-head">
         <strong>👤 ${escapeHtml(submission.participant_name)}</strong>
         <span class="submission-badges">
           ${submission.ai_used ? '<span class="badge ai">🤖 هوش مصنوعی</span>' : ""}
           <span class="badge ${submission.reviewed ? "easy" : "medium"}">${submission.reviewed ? "بررسی شد" : "جدید"}</span>
+          ${submission.score !== null && submission.score !== undefined
+            ? `<span class="badge easy">نمره: ${Number(submission.score).toLocaleString("fa-IR")} از ۱۰۰</span>`
+            : '<span class="badge inactive">بدون نمره</span>'}
         </span>
       </div>
       <p class="submission-ref">مسابقه: ${escapeHtml(submission.contest_title || "—")} — ${escapeHtml(formatDate(submission.created_at))}</p>
       ${(submission.school_name || submission.grade) ? `<p class="submission-ref">🏫 ${escapeHtml(submission.school_name || "—")} — پایه: ${escapeHtml(submission.grade || "—")}</p>` : ""}
-      <div class="explanation-box">
-        <span>توضیح شرکتکننده</span>
-        <p>${escapeHtml(submission.explanation || "(توضیح متنی ثبت نشده است)")}</p>
-      </div>
-      ${submission.code ? `
-      <div class="code-box">
-        <span>💻 کد ارسالی شرکتکننده</span>
-        <pre><code>${escapeHtml(submission.code)}</code></pre>
-      </div>` : ""}
-      <div class="grade-box" data-grade-id="${submission.id}">
-        <label>🎯 نمره (از ۱۰۰)</label>
-        <div class="grade-row">
-          <input type="number" class="grade-input" min="0" max="100" step="1" placeholder="مثلاً ۸۵" value="${submission.score === null || submission.score === undefined ? "" : Number(submission.score)}" />
-          <input type="text" class="feedback-input" placeholder="نظر و توضیح (در «پاسخ‌های من» دانش‌آموز دیده می‌شود)" value="${escapeHtml(submission.feedback || "")}" maxlength="2000" />
-          <input type="text" class="grader-input" placeholder="نام شما (کنار نظر نمایش داده می‌شود)" value="${escapeHtml(submission.graded_by || graderName())}" maxlength="60" />
-          <button type="button" class="btn btn-primary btn-small" data-action="grade-submission" data-id="${submission.id}">ثبت نمره</button>
-        </div>
-        ${submission.score !== null && submission.score !== undefined ? `<span class="badge easy grade-badge">نمره فعلی: ${Number(submission.score).toLocaleString("fa-IR")} از ۱۰۰${submission.graded_by ? ` • نظر ${escapeHtml(submission.graded_by)}` : ""}</span>` : '<span class="grade-badge grade-none">بدون نمره</span>'}
-      </div>
       <div class="item-actions">
+        <button type="button" class="btn btn-primary btn-small" data-action="view-submission" data-id="${submission.id}">👁 دیدن پاسخ (کد و توضیح)</button>
         ${submission.has_file ? `
-          <button type="button" class="btn btn-ghost btn-small" data-action="download-submission" data-id="${submission.id}">
-            📥 دانلود فایل: ${escapeHtml(submission.original_name || "پاسخ")}
-          </button>` : ""}
+        <button type="button" class="btn btn-ghost btn-small" data-action="download-submission" data-id="${submission.id}">
+          📥 دانلود فایل: ${escapeHtml(submission.original_name || "پاسخ")}
+        </button>` : ""}
         <button type="button" class="btn btn-ghost btn-small" data-action="review-submission" data-id="${submission.id}" data-reviewed="${submission.reviewed ? "1" : "0"}">
           ${submission.reviewed ? "لغو علامت بررسی" : "علامت بررسی شد"}
         </button>
@@ -1793,7 +1851,85 @@ function renderSubmissions() {
         <button type="button" class="btn btn-danger-ghost btn-small" data-action="delete-submission" data-id="${submission.id}">حذف پاسخ</button>
       </div>
     </div>`).join("");
+
+  refreshSubmissionModal();
 }
+
+/* ------------------------- مودال جزئیات پاسخ (کد + توضیح) ------------------------- */
+state.openSubmissionId = null;
+
+function fillSubmissionModal(submission) {
+  $("#subModalTitle").textContent = `پاسخ ${submission.participant_name || "شرکتکننده"}`;
+  $("#subModalRef").textContent = `مسابقه: ${submission.contest_title || "—"} — ${formatDate(submission.created_at)}`;
+  $("#subModalBody").innerHTML = `
+    <div class="submission-badges" style="margin-bottom:12px">
+      ${submission.ai_used ? '<span class="badge ai">🤖 هوش مصنوعی</span>' : ""}
+      <span class="badge ${submission.reviewed ? "easy" : "medium"}">${submission.reviewed ? "بررسی شد" : "جدید"}</span>
+      ${(submission.school_name || submission.grade) ? `<span class="badge inactive">🏫 ${escapeHtml(submission.school_name || "—")} — پایه: ${escapeHtml(submission.grade || "—")}</span>` : ""}
+    </div>
+    <div class="explanation-box">
+      <span>توضیح شرکتکننده</span>
+      <p>${escapeHtml(submission.explanation || "(توضیح متنی ثبت نشده است)")}</p>
+    </div>
+    ${submission.code ? `
+    <div class="code-box">
+      <span>💻 کد ارسالی شرکتکننده</span>
+      <pre><code>${escapeHtml(submission.code)}</code></pre>
+      <button type="button" class="btn btn-ghost btn-small" data-action="copy-submission-code" data-id="${submission.id}">📋 کپی کد</button>
+    </div>` : '<p class="muted">کدی برای این پاسخ ثبت نشده است.</p>'}
+    ${submission.has_file ? `
+    <div class="item-actions" style="margin-top:10px">
+      <button type="button" class="btn btn-ghost btn-small" data-action="download-submission" data-id="${submission.id}">
+        📥 دانلود فایل: ${escapeHtml(submission.original_name || "پاسخ")}
+      </button>
+    </div>` : ""}
+    <div class="grade-box" data-grade-id="${submission.id}">
+      <label>🎯 نمره (از ۱۰۰)</label>
+      <div class="grade-row">
+        <input type="number" class="grade-input" min="0" max="100" step="1" placeholder="مثلاً ۸۵" value="${submission.score === null || submission.score === undefined ? "" : Number(submission.score)}" />
+        <input type="text" class="feedback-input" placeholder="نظر و توضیح (در «پاسخ‌های من» دانش‌آموز دیده می‌شود)" value="${escapeHtml(submission.feedback || "")}" maxlength="2000" />
+        <input type="text" class="grader-input" placeholder="نام شما (کنار نظر نمایش داده می‌شود)" value="${escapeHtml(submission.graded_by || graderName())}" maxlength="60" />
+        <button type="button" class="btn btn-primary btn-small" data-action="grade-submission" data-id="${submission.id}">ثبت نمره</button>
+      </div>
+      ${submission.score !== null && submission.score !== undefined ? `<span class="badge easy grade-badge">نمره فعلی: ${Number(submission.score).toLocaleString("fa-IR")} از ۱۰۰${submission.graded_by ? ` • نظر ${escapeHtml(submission.graded_by)}` : ""}</span>` : '<span class="grade-badge grade-none">بدون نمره</span>'}
+    </div>`;
+}
+
+function openSubmissionDetail(id) {
+  const submission = state.submissions.find((item) => item.id === id);
+  if (!submission) return;
+  state.openSubmissionId = id;
+  fillSubmissionModal(submission);
+  $("#submissionModal").hidden = false;
+}
+
+function closeSubmissionModal() {
+  const modal = $("#submissionModal");
+  if (modal) modal.hidden = true;
+  state.openSubmissionId = null;
+}
+
+/* اگر مودال باز است و لیست تازه شد (نمره/حذف/بررسی)، محتوای مودال هم تازه شود */
+function refreshSubmissionModal() {
+  const modal = $("#submissionModal");
+  if (!modal || modal.hidden || state.openSubmissionId === null) return;
+  const submission = state.submissions.find((item) => item.id === state.openSubmissionId);
+  if (submission) fillSubmissionModal(submission);
+  else closeSubmissionModal();
+}
+
+(function setupSubmissionModal() {
+  document.addEventListener("DOMContentLoaded", () => {
+    const modal = $("#submissionModal");
+    if (!modal) return;
+    modal.addEventListener("click", (e) => { if (e.target === modal) closeSubmissionModal(); });
+    const closeBtn = $("#subModalClose");
+    if (closeBtn) closeBtn.addEventListener("click", closeSubmissionModal);
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !modal.hidden) closeSubmissionModal();
+    });
+  });
+})();
 
 async function downloadSubmission(id) {
   const submission = state.submissions.find((item) => item.id === id);
@@ -2039,6 +2175,23 @@ document.addEventListener("click", async (event) => {
       await loadContests();
     } catch (err) {
       showToast(err.message, "error");
+    }
+    return;
+  }
+
+  if (action === "view-submission") {
+    openSubmissionDetail(id);
+    return;
+  }
+
+  if (action === "copy-submission-code") {
+    const submission = state.submissions.find((item) => item.id === id);
+    if (!submission || !submission.code) return;
+    try {
+      await navigator.clipboard.writeText(submission.code);
+      showToast("کد کپی شد ✅");
+    } catch {
+      showToast("کپی کد ممکن نشد؛ خودت متن را انتخاب کن", "error");
     }
     return;
   }

@@ -6,8 +6,8 @@
 <title>پنل مدیریت | اتم کد</title>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Vazirmatn:wght@400;500;700;900&display=swap" rel="stylesheet" />
 <link rel="preload" href="./assets/fonts/Vazir.ttf" as="font" type="font/ttf" crossorigin />
-<link rel="stylesheet" href="./assets/styles.css?v=11" />
-<link rel="stylesheet" href="./assets/design.css?v=11" />
+<link rel="stylesheet" href="./assets/styles.css?v=12" />
+<link rel="stylesheet" href="./assets/design.css?v=12" />
 </head>
 <body class="admin">
 
@@ -63,6 +63,7 @@
     <button type="button" data-tab="users">👥 کاربران</button>
     <button type="button" data-tab="ranking">🏆 رتبه‌بندی هفتگی</button>
     <button type="button" data-tab="announcements">📢 اعلامیه‌ها</button>
+    <button type="button" data-tab="messages">✉️ پیام‌های تماس</button>
     <button type="button" data-tab="tutorials">📚 آموزش‌ها</button>
     <span class="side-label">عمومی</span>
     <a href="index.html">🏠 سایت اصلی</a>
@@ -98,6 +99,7 @@
           <button type="button" data-tab="submissions">پاسخها <span class="badge-count" id="submissionBadge">0</span></button>
           <button type="button" data-tab="ranking">🏆 رتبهبندی هفتگی</button>
           <button type="button" data-tab="announcements">📢 اعلامیه‌ها</button>
+          <button type="button" data-tab="messages">✉️ پیام‌ها <span class="badge-count" id="messagesBadge">۰</span></button>
           <button type="button" data-tab="tutorials">📚 آموزش‌ها</button>
         </div>
 
@@ -279,6 +281,16 @@
           <div id="adminAnnouncementsList"></div>
         </div>
 
+        <div class="tab-panel" id="tab-messages" hidden>
+          <div class="form-card">
+            <div class="admin-item-head">
+              <div><h3>✉️ پیام‌های «ارتباط با ما»</h3><p class="muted">پیام‌های رسیده از فرم صفحهٔ ارتباط با ما</p></div>
+              <strong class="users-total" id="messagesTotal">۰ پیام</strong>
+            </div>
+            <div id="adminMessagesList"><p class="muted">در حال بارگذاری پیام‌ها…</p></div>
+          </div>
+        </div>
+
         <div class="tab-panel" id="tab-tutorials" hidden>
           <form id="courseForm" class="form-card" autocomplete="off">
             <input type="hidden" id="courseId" />
@@ -379,6 +391,20 @@
       </form>
     </div>
 
+    <!-- جزئیات پاسخ: کد + توضیح + نمره‌گذاری -->
+    <div class="modal" id="submissionModal" hidden>
+      <div class="modal-card wide">
+        <div class="modal-head">
+          <div>
+            <h2 id="subModalTitle">پاسخ شرکتکننده</h2>
+            <p id="subModalRef"></p>
+          </div>
+          <button type="button" class="btn btn-ghost btn-small" id="subModalClose">بستن ✕</button>
+        </div>
+        <div id="subModalBody"></div>
+      </div>
+    </div>
+
     <!-- پاسخهای خود شرکتکننده (بدون نیاز به ورود مدیر) -->
     <div class="modal" id="myAnswersModal" hidden>
       <div class="modal-card wide">
@@ -396,7 +422,7 @@
 
 <div class="toast" id="toast" role="status"></div>
 <script src="./assets/config.js"></script>
-<script src="./assets/app.js?v=11"></script>
-<script src="./assets/ui.js?v=11"></script>
+<script src="./assets/app.js?v=12"></script>
+<script src="./assets/ui.js?v=12"></script>
 </body>
 </html>

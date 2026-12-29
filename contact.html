@@ -6,8 +6,8 @@
 <title>ارتباط با ما | اتم کد</title>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Vazirmatn:wght@400;500;700;900&display=swap" rel="stylesheet" />
 <link rel="preload" href="./assets/fonts/Vazir.ttf" as="font" type="font/ttf" crossorigin />
-<link rel="stylesheet" href="./assets/styles.css?v=11" />
-<link rel="stylesheet" href="./assets/design.css?v=11" />
+<link rel="stylesheet" href="./assets/styles.css?v=12" />
+<link rel="stylesheet" href="./assets/design.css?v=12" />
 </head>
 <body>
 
@@ -89,20 +89,20 @@
   <div class="wrap">
     <div class="grid-2" style="align-items:start">
 
-      <form class="card rv" data-fake="این فرم فعلاً پیامی ارسال نمی‌کند؛ برای ارتباط سریع از کانال بله @codeatomi استفاده کنید ✅">
+      <form class="card rv" id="contactForm" autocomplete="off">
         <div class="sec-no" style="margin-bottom:16px"><i>✉</i> فرم پیام</div>
         <div class="form-grid">
           <div class="field">
             <label>نام و نام خانوادگی <span>*</span></label>
-            <input type="text" required placeholder="مثلاً علی رضایی" />
+            <input type="text" name="name" required maxlength="120" placeholder="مثلاً علی رضایی" />
           </div>
           <div class="field">
             <label>ایمیل یا شمارهٔ تماس <span>*</span></label>
-            <input type="text" required placeholder="برای پاسخ لازم است" />
+            <input type="text" name="contact" required maxlength="200" placeholder="برای پاسخ لازم است" />
           </div>
           <div class="field full">
             <label>موضوع</label>
-            <select>
+            <select name="subject">
               <option>سؤال دربارهٔ مسابقه</option>
               <option>مشکل ثبت‌نام</option>
               <option>پیشنهاد آموزش جدید</option>
@@ -112,11 +112,12 @@
           </div>
           <div class="field full">
             <label>پیام <span>*</span></label>
-            <textarea required placeholder="اینجا بنویس…"></textarea>
+            <textarea name="body" required maxlength="5000" placeholder="اینجا بنویس…"></textarea>
           </div>
           <div class="field full">
             <button class="btn btn-primary btn-block" type="submit">ارسال پیام ←</button>
-            <small>برای ارسال پیام از کانال بلهٔ انجمن استفاده کنید؛ این فرم فعلاً ذخیره نمی‌شود.</small>
+            <small>پیامت مستقیم به پنل مدیریت انجمن می‌رسد و برایت پاسخ می‌دهیم. برای پاسخ سریع‌تر می‌توانی از کانال بلهٔ انجمن @codeatomi هم استفاده کنی.</small>
+            <p class="form-message" id="contactFormMessage" aria-live="polite"></p>
           </div>
         </div>
       </form>
@@ -156,6 +157,7 @@
 </footer>
 
 <div class="toast" id="toast" role="status"></div>
-<script src="./assets/ui.js?v=11"></script>
+<script src="./assets/config.js"></script>
+<script src="./assets/ui.js?v=12"></script>
 </body>
 </html>
