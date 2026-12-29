@@ -121,6 +121,9 @@ const SQLITE_SCHEMA = `
     subject    TEXT NOT NULL DEFAULT '',
     body       TEXT NOT NULL,
     is_read    INTEGER NOT NULL DEFAULT 0,
+    user_id    INTEGER,
+    reply      TEXT NOT NULL DEFAULT '',
+    replied_at TEXT,
     created_at TEXT NOT NULL
   );
 
@@ -249,8 +252,15 @@ const POSTGRES_SCHEMA = `
     subject    TEXT NOT NULL DEFAULT '',
     body       TEXT NOT NULL,
     is_read    BOOLEAN NOT NULL DEFAULT FALSE,
+    user_id    BIGINT,
+    reply      TEXT NOT NULL DEFAULT '',
+    replied_at TEXT,
     created_at TEXT NOT NULL
   );
+
+  ALTER TABLE contact_messages ADD COLUMN IF NOT EXISTS user_id BIGINT;
+  ALTER TABLE contact_messages ADD COLUMN IF NOT EXISTS reply TEXT NOT NULL DEFAULT '';
+  ALTER TABLE contact_messages ADD COLUMN IF NOT EXISTS replied_at TEXT;
 
   ALTER TABLE submissions ADD COLUMN IF NOT EXISTS viewer_hash TEXT;
   ALTER TABLE submissions ADD COLUMN IF NOT EXISTS ai_used BOOLEAN NOT NULL DEFAULT FALSE;
@@ -340,6 +350,9 @@ async function initDb() {
       "ALTER TABLE submissions ADD COLUMN graded_by TEXT",
       "ALTER TABLE submissions ADD COLUMN code TEXT",
       "ALTER TABLE contests ADD COLUMN code_block TEXT NOT NULL DEFAULT ''",
+      "ALTER TABLE contact_messages ADD COLUMN user_id INTEGER",
+      "ALTER TABLE contact_messages ADD COLUMN reply TEXT NOT NULL DEFAULT ''",
+      "ALTER TABLE contact_messages ADD COLUMN replied_at TEXT",
     ];
     for (const sql of legacyMigrations) {
       try {
