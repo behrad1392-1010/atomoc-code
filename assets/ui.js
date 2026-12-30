@@ -5,9 +5,30 @@
   var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   /* ---------- ۱) لودر (صفحهٔ انتظار) ---------- */
-  function runLoader() {
-    var loader = document.getElementById("loader");
-    if (!loader) return;
+  var INTRO_STATUS_LINES = [
+    "در حال برقراری ارتباط امن با سرور…",
+    "در حال خواندن اطلاعات مسابقات…",
+    "در حال مونتاژ بخش‌های سایت…",
+    "در حال آماده کردن رتبه‌بندی…",
+    "تقریباً آماده است؛ چند لحظه صبر کن…"
+  ];
+  var INTRO_TERMINAL_LINES = [
+    "> atomoc boot --force",
+    "> connecting to backend…",
+    "> fetching contests from database…",
+    "> compiling rankings & answers…",
+    "> rendering dashboard…",
+    "> almost there…"
+  ];
+
+  function finishLoader(loader, removeDelay) {
+    loader.classList.add("done");
+    document.body.classList.add("ready");
+    setTimeout(function () { if (loader.parentNode) loader.remove(); }, removeDelay);
+  }
+
+  // لودر قبلی — برای جابه‌جایی بین صفحه‌ها (دقیقاً همان رفتار قدیمی)
+  function runLegacyLoader(loader) {
     var num = loader.querySelector(".loader-num b");
     var bar = loader.querySelector(".loader-bar i");
     var start = performance.now();
@@ -22,14 +43,137 @@
       if (t < 1) {
         requestAnimationFrame(tick);
       } else {
-        setTimeout(function () {
-          loader.classList.add("done");
-          document.body.classList.add("ready");
-          setTimeout(function () { loader.remove(); }, 700);
-        }, 120);
+        setTimeout(function () { finishLoader(loader, 700); }, 120);
       }
     }
     requestAnimationFrame(tick);
+  }
+
+  // ورود اول — انیمیشن «انفجار اتمی» تا وقتی سایت واقعاً آماده شود
+  function runIntro(loader) {
+    loader.classList.add("entry");
+    if (reduce) loader.classList.add("fast");
+
+    var hasApp = !!document.querySelector('script[src*="app.js"]');
+    var typeEl = loader.querySelector("#introType");
+    var lineEl = loader.querySelector("#introLine");
+    var retryEl = loader.querySelector(".intro-retry");
+    var secEl = loader.querySelector("#introSeconds");
+    var start = performance.now();
+    var minDur = reduce ? 600 : 2800;
+    var errored = false;
+    var exited = false;
+    var typeTimer = null;
+    var statusTimer = null;
+    var swapTimer = null;
+    var pollTimer = null;
+    var secTimer = null;
+
+    window.addEventListener("error", function () { errored = true; });
+
+    function stopAll() {
+      if (typeTimer) clearTimeout(typeTimer);
+      if (statusTimer) clearInterval(statusTimer);
+      if (swapTimer) clearTimeout(swapTimer);
+      if (pollTimer) clearTimeout(pollTimer);
+      if (secTimer) clearInterval(secTimer);
+    }
+
+    if (retryEl) {
+      retryEl.addEventListener("click", function () { window.location.reload(); });
+    }
+
+    // ثانیه‌شمار زیر نوار پیشرفت
+    if (secEl) {
+      var secBase = Date.now();
+      secEl.textContent = "۰";
+      secTimer = setInterval(function () {
+        if (!document.body.contains(secEl)) {
+          clearInterval(secTimer);
+          return;
+        }
+        secEl.textContent = Math.floor((Date.now() - secBase) / 1000).toLocaleString("fa-IR");
+      }, 1000);
+    }
+
+    // تایپ ترمینال
+    if (typeEl && !reduce) {
+      var li = 0, ci = 0, typing = true;
+      var typeTick = function () {
+        if (!document.body.contains(typeEl)) return;
+        var line = INTRO_TERMINAL_LINES[li];
+        if (typing) {
+          ci += 1;
+          typeEl.textContent = line.slice(0, ci);
+          if (ci >= line.length) {
+            typing = false;
+            typeTimer = setTimeout(typeTick, 1100);
+            return;
+          }
+          typeTimer = setTimeout(typeTick, 34 + Math.random() * 46);
+        } else {
+          li = (li + 1) % INTRO_TERMINAL_LINES.length;
+          ci = 0;
+          typing = true;
+          typeEl.textContent = "";
+          typeTimer = setTimeout(typeTick, 260);
+        }
+      };
+      typeTimer = setTimeout(typeTick, 1500);
+    }
+
+    // چرخش متن وضعیت
+    if (lineEl && !reduce) {
+      var si = 0;
+      statusTimer = setInterval(function () {
+        if (!document.body.contains(lineEl)) {
+          clearInterval(statusTimer);
+          return;
+        }
+        lineEl.classList.add("swap");
+        swapTimer = setTimeout(function () {
+          si = (si + 1) % INTRO_STATUS_LINES.length;
+          lineEl.textContent = INTRO_STATUS_LINES[si];
+          lineEl.classList.remove("swap");
+        }, 300);
+      }, 3200);
+    }
+
+    function exit() {
+      if (exited) return;
+      exited = true;
+      stopAll();
+      finishLoader(loader, 1050);
+    }
+
+    // خروج فقط وقتی داده‌ها واقعاً آماده شوند (یا خطا/انتهای مهلت)
+    function tryExit() {
+      if (exited) return;
+      var elapsed = performance.now() - start;
+      var boot = document.body.dataset.boot || "";
+      if (boot === "expired" && retryEl) retryEl.hidden = false;
+      var signalled = boot === "ready" || boot === "fail" || errored;
+      if (signalled && elapsed >= minDur) { exit(); return; }
+      if (!hasApp && elapsed >= minDur) { exit(); return; }
+      if (elapsed >= 75000) { exit(); return; }
+      pollTimer = setTimeout(tryExit, 180);
+    }
+    tryExit();
+  }
+
+  function runLoader() {
+    var loader = document.getElementById("loader");
+    if (!loader) return;
+    var intro = loader.querySelector(".intro");
+    var first = false;
+    try {
+      first = !window.sessionStorage.getItem("atomic_intro_seen");
+      if (first) window.sessionStorage.setItem("atomic_intro_seen", "1");
+    } catch (e) {
+      first = true;
+    }
+    if (intro && first) runIntro(loader);
+    else runLegacyLoader(loader);
   }
 
   /* ---------- ۲) تعویض صفحه با پوشش کشویی ---------- */

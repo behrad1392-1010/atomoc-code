@@ -6,8 +6,8 @@
 <title>ارتباط با ما | اتم کد</title>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Vazirmatn:wght@400;500;700;900&display=swap" rel="stylesheet" />
 <link rel="preload" href="./assets/fonts/Vazir.ttf" as="font" type="font/ttf" crossorigin />
-<link rel="stylesheet" href="./assets/styles.css?v=15" />
-<link rel="stylesheet" href="./assets/design.css?v=15" />
+<link rel="stylesheet" href="./assets/styles.css?v=16" />
+<link rel="stylesheet" href="./assets/design.css?v=16" />
 </head>
 <body>
 
@@ -26,6 +26,37 @@
     <div class="loader-num"><b>0</b><small>٪</small></div>
     <div class="loader-label">در حال وصل کردن سیم‌ها…</div>
     <div class="loader-bar"><i></i></div>
+  </div>
+  <div class="intro">
+    <div class="intro-bg" aria-hidden="true"></div>
+    <div class="intro-sweep" aria-hidden="true"></div>
+    <div class="intro-sparks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="intro-core" aria-hidden="true">
+      <span class="intro-ring r1"></span>
+      <span class="intro-ring r2"></span>
+      <span class="intro-orbit o1"><span class="intro-orbit-rot"><i></i></span></span>
+      <span class="intro-orbit o2"><span class="intro-orbit-rot"><i></i></span></span>
+      <span class="intro-orbit o3"><span class="intro-orbit-rot"><i></i></span></span>
+      <span class="intro-nucleus"></span>
+      <span class="intro-shock s1"></span>
+      <span class="intro-shock s2"></span>
+      <span class="intro-shock s3"></span>
+    </div>
+    <div class="intro-text">
+      <h1 class="intro-title" data-text="اتم کد">اتم کد</h1>
+      <p class="intro-sub">مسابقات برنامه‌نویسی دانش‌آموزی</p>
+    </div>
+    <div class="intro-status">
+      <div class="intro-terminal" aria-hidden="true">
+        <div class="intro-terminal-bar"><i></i><i></i><i></i></div>
+        <code class="intro-code" dir="ltr"><span id="introType"></span><b class="intro-cursor">▊</b></code>
+      </div>
+      <div class="intro-line" id="introLine">در حال وصل کردن سیم‌ها…</div>
+      <div class="intro-progress" aria-hidden="true"><i></i></div>
+      <div class="intro-seconds" aria-hidden="true"><b id="introSeconds">۰</b><small>ثانیه</small></div>
+      <button type="button" class="intro-retry" hidden>🔄 بارگذاری دوباره</button>
+    </div>
+    <span class="intro-flash" aria-hidden="true"></span>
   </div>
 </div>
 
@@ -169,6 +200,6 @@
 
 <div class="toast" id="toast" role="status"></div>
 <script src="./assets/config.js"></script>
-<script src="./assets/ui.js?v=15"></script>
+<script src="./assets/ui.js?v=16"></script>
 </body>
 </html>

@@ -618,9 +618,6 @@ function startBootTyping() {
 
 function renderBooting(seconds, note = "") {
   if (bootDataDone) return; // محتوای واقعی جایگزین شده؛ دوباره نساز
-  const total = 60;
-  const progress = Math.max(0, Math.min(100, Math.round((seconds / total) * 100)));
-  const faSeconds = Number(seconds).toLocaleString("fa-IR");
   const expired = note === "expired";
   const countEl = $("#contestCount");
   if (countEl) countEl.textContent = expired ? "هنوز آماده نشده…" : "لطفاً چند لحظه صبر کنید…";
@@ -631,8 +628,6 @@ function renderBooting(seconds, note = "") {
   if (!grid.querySelector(".boot-state")) {
     grid.innerHTML = `
     <div class="boot-state">
-      <div class="boot-counter"><span>۰</span><small>ثانیه</small></div>
-      <div class="boot-bar"><i style="width:0%"></i></div>
       <div class="boot-terminal" aria-hidden="true">
         <div class="boot-terminal-bar"><i></i><i></i><i></i></div>
         <code class="boot-terminal-code"><span id="bootType"></span><b class="boot-cursor">▊</b></code>
@@ -650,12 +645,10 @@ function renderBooting(seconds, note = "") {
     const el = state.querySelector(selector);
     if (el) fn(el);
   };
-  apply(".boot-counter span", (el) => { el.textContent = faSeconds; });
-  apply(".boot-bar i", (el) => { el.style.width = `${progress}%`; });
   apply("h3", (el) => { el.textContent = expired ? "اطلاعات هنوز آماده نیست" : "در حال آماده‌سازی سایت…"; });
   apply("p", (el) => {
     el.textContent = expired
-      ? "اگر می‌خواهی از اول امتحان کنی، دوباره بارگذاری کن. اگر باز هم نیامد، ثانیه‌شمار خودش از نو شروع می‌شود."
+      ? "اتصال به سرور برقرار نشد. دکمهٔ بارگذاری دوباره را بزن یا چند لحظه دیگر دوباره تلاش کن."
       : "سرور در حال بیدار شدن است؛ لطفاً صفحه را نبندید.";
   });
   const retry = state.querySelector('[data-action="retry-load"]');
@@ -663,6 +656,7 @@ function renderBooting(seconds, note = "") {
 }
 
 function renderOffline() {
+  document.body.dataset.boot = "fail";
   $("#contestCount").textContent = "در انتظار اتصال…";
   $("#contestsGrid").innerHTML = `
     <div class="empty-state">
@@ -680,6 +674,7 @@ async function boot() {
   let note = "";
   let ready = false;
   let loaded = false;
+  document.body.dataset.boot = "loading";
   renderBooting(seconds, note);
 
   // درخواست‌های داده از لحظهٔ اول هم‌زمان با بررسی سلامت انجام می‌شوند (کاهش زمان انتظار)
@@ -707,10 +702,14 @@ async function boot() {
   bootTimer = setInterval(() => {
     if (run !== bootRun || loaded) return;
     seconds += 1;
-    if (seconds === 60) note = "expired";
+    if (seconds === 60) {
+      note = "expired";
+      document.body.dataset.boot = "expired";
+    }
     if (seconds >= 68) {
       seconds = 0;
       note = "";
+      document.body.dataset.boot = "loading";
     }
     renderBooting(seconds, note);
   }, 1000);
@@ -724,6 +723,7 @@ async function boot() {
     return false;
   }
   startKeepAlive();
+  document.body.dataset.boot = "ready";
   return true;
 }
 
